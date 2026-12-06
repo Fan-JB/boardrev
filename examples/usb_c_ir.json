@@ -1,0 +1,9 @@
+{
+  "intent": "USB-C 供电练习板",
+  "power": {
+    "source": "usb_c",
+    "battery": null
+  },
+  "peripherals": [],
+  "constraints": {}
+}

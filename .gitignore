@@ -12,6 +12,10 @@ venv/
 out/
 exports/
 *.log
+build/
+
+# 外部依赖：官方 easyeda-eprj3-skill，用 scripts/fetch-official.cmd 拉到本地
+vendor/
 
 # 编辑器
 .vscode/

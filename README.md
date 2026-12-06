@@ -54,11 +54,27 @@ BoardRev 做的是"接手与改版"：把工程读成一份结构化的需求描
 - [x] 功能块接口定义
 - [x] 供电类功能块定义（USB-C、锂电充电与保护），装配逻辑尚未接入
 - [x] 电气规则自检（10 条规则，21 个回归测试）
+- [x] 装配：IR → `design.json` → 官方 `build.js`（已接 USB-C 块，锂电块待录入）
 - [ ] 主控与外设功能块
-- [ ] 装配与电源树校验
-- [ ] 增量改版与变更报告
+- [ ] 电源树校验（电流、续航、成本）
+- [ ] 读取已有工程与增量改版
 - [ ] 三个测试案例跑通
 - [ ] 多模型兼容验证
+
+## 快速开始
+
+```bat
+:: 1. 拉官方工具（一次性）
+scripts\fetch-official.cmd
+
+:: 2. 装配一块 USB-C 电源板
+python -m boardrev.cli build --ir examples/usb_c_ir.json --out build
+
+:: 3. 跑测试
+python -m unittest discover -s tests
+```
+
+产物是 `build/design.json`（电路定义）和 `build/boardrev/boardrev.eprj3`（工程，可用 easyeda-viewer 或客户端打开）。完整步骤见 `docs/复现说明.md`。
 
 ## 目录结构
 
@@ -66,19 +82,24 @@ BoardRev 做的是"接手与改版"：把工程读成一份结构化的需求描
 boardrev/
 ├─ src/boardrev/
 │  ├─ ir.py          需求 IR：自然语言与电路之间的中间表示（已实现）
-│  ├─ model.py       板级网表模型：器件、网络、引脚映射（已实现）
+│  ├─ model.py       板级网表模型：器件、网络、引脚映射、电源范围（已实现）
 │  ├─ blocks/        功能块库，一个块 = 一份验证过的电路模块（已实现 USB-C 供电、锂电充电保护）
 │  ├─ checks/        电气规则自检，每条带出处（已实现 10 条）
-│  ├─ assemble.py    块图 → 工程（规划中）
-│  ├─ diff.py        IR diff → 变更计划（规划中）
-│  └─ cli.py         命令行入口（规划中）
+│  ├─ emit.py        块 + IR → design.json（已实现 USB-C 块）
+│  ├─ assemble.py    调官方 build.js、收检查报告（已实现）
+│  ├─ cli.py         命令行入口（已实现）
+│  ├─ reader.py      已有工程 → Board（规划中）
+│  ├─ revise.py      变更计划 → 编辑脚本（规划中）
+│  └─ diff.py        IR diff → 变更计划（规划中）
+├─ examples/         可直接跑的 IR 示例
+├─ scripts/          fetch-official.cmd：拉取官方 eprj3-skill
 ├─ tests/cases/      三个测试案例的输入与预期输出
 └─ docs/             目标验收表、开发日志、复现说明
 ```
 
 ## 环境要求
 
-嘉立创EDA专业版桌面客户端 v4.1.70 以上（推荐 4.1.118 以上），以及 `easyeda-cli` skill。安装与检测方式见 `docs/复现说明.md`。
+Python 3.10 以上、Node.js 18 以上，以及官方 `easyeda-eprj3-skill`（`scripts\fetch-official.cmd` 自动拉取）。需要操作桌面客户端时，另装嘉立创EDA专业版 v4.1.118 以上与 `easyeda-cli` skill。安装与检测方式见 `docs/复现说明.md`。
 
 ## 许可
 
