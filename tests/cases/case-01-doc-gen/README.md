@@ -6,7 +6,7 @@
 
 ## 输入
 
-`C:\Users\31976\Documents\LCEDA-Pro\projects\555_breathing_led`（本项目自建的练习板，含 Type-C 充电、锂电保护、555 呼吸灯三部分）
+`D:\EDA project\555_breathing_led`（本项目自建的练习板，含 Type-C 充电、锂电保护、555 呼吸灯三部分。2026-12-06 从 `C:\Users\31976\Documents\LCEDA-Pro\projects` 迁到 D 盘，第一版运行时仍在 C 盘）
 
 ## 预期输出
 
