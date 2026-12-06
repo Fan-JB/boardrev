@@ -161,3 +161,61 @@ def check_vdd_rc(board: Board) -> list[Finding]:
                 )
             )
     return findings
+
+
+@rule(
+    id="power.cs_resistor",
+    title="保护芯片 CS 的串联电阻",
+    severity=Severity.WARNING,
+    source="DW01A 数据手册 典型应用电路：CS（CSI）脚经 1kΩ~2kΩ 接 GND，用于充电器反接或欠压时的闩锁保护；直连 GND 会失去这层保护",
+)
+def check_cs_resistor(board: Board) -> list[Finding]:
+    findings: list[Finding] = []
+    for ic in board.by_part("DW01"):
+        cs_net = board.net_of(ic.ref, "CSI") or board.net_of(ic.ref, "CS")
+        if cs_net is None:
+            findings.append(
+                Finding(message=f"{ic.ref} 的 CS 脚没有连接到任何网络", evidence=())
+            )
+            continue
+
+        if board.is_ground(cs_net):
+            findings.append(
+                Finding(
+                    message=(
+                        f"{ic.ref} 的 CSI 直接接在 {cs_net} 上，与 GND 之间没有 1kΩ~2kΩ 电阻；"
+                        "手册要求 CS 经该电阻接地"
+                    ),
+                    evidence=(f"{ic.ref}-CSI 在 {cs_net}",),
+                )
+            )
+            continue
+
+        resistors = [
+            ref
+            for ref in board.components_on(cs_net)
+            if board.components[ref].is_resistor
+            and board.is_ground(board.other_end(cs_net, ref))
+        ]
+        if not resistors:
+            findings.append(
+                Finding(
+                    message=f"{ic.ref} 的 CS 上没有对地电阻，充电器反接时缺少闩锁保护",
+                    evidence=_members(board, cs_net),
+                )
+            )
+            continue
+
+        for ref in sorted(resistors):
+            ohm = parse_resistance(board.components[ref].value)
+            if ohm is not None and not 1000.0 <= ohm <= 2000.0:
+                findings.append(
+                    Finding(
+                        message=(
+                            f"{ref}={board.components[ref].value} 接在 {ic.ref} 的 CS 上，"
+                            "手册推荐 1kΩ~2kΩ，阻值超出范围"
+                        ),
+                        evidence=_members(board, cs_net),
+                    )
+                )
+    return findings

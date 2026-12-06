@@ -1,8 +1,9 @@
 """规则回归测试。
 
 用 555 练习板的真实数据搭一张网表，验证两件事：该报的报了，不该报的没报。
-练习板已知有两处缺陷——DW01A 的 VDD 缺 330Ω 串联电阻、C1 是 0603 陶瓷电容——
-测试就围绕这两处展开，同时守住"TEMP 接地不算缺陷"这类误报边界。
+练习板已知的缺陷：DW01A 的 VDD 缺 330Ω 串联电阻、C1 是 0603 陶瓷电容、
+TLC555Q 的供电低于 5V 下限、定时节点上的基极负载让 555 不起振。
+测试围绕这些展开，同时守住"TEMP 接地不算缺陷"这类误报边界。
 """
 
 from __future__ import annotations
@@ -18,8 +19,14 @@ from boardrev.checks.charger import check_prog_current, check_temp_grounded  # n
 from boardrev.checks.passive import check_ceramic_dc_bias  # noqa: E402
 from boardrev.checks.power import (  # noqa: E402
     check_cc_pulldown,
+    check_cs_resistor,
     check_protection_chain,
     check_vdd_rc,
+)
+from boardrev.checks.timer import (  # noqa: E402
+    check_supply_grade,
+    check_timing_load,
+    check_vdd_decoupling,
 )
 from boardrev.model import Board, Component  # noqa: E402
 
@@ -27,6 +34,10 @@ from boardrev.model import Board, Component  # noqa: E402
 def build_practice_board() -> Board:
     """按 555 呼吸灯练习板的实际连接搭一张网表（只保留规则用到的部分）。"""
     board = Board()
+    # 供电范围：电芯 2.4V（DW01A 过放点）~4.2V（TP4056 充满）；开关之后同域。
+    # 电压不在网表里，必须显式标注，规则才敢按电压判。
+    board.set_rail("VBAT", 2.4, 4.2)
+    board.set_rail("VCC_SW", 2.4, 4.2)
 
     board.add(Component("J1", part="TYPE-C-31-M-12", kind="connector"))
     board.add(Component("J2", part="XH2.54-2P", kind="connector"))
@@ -151,8 +162,10 @@ class BaselineTest(unittest.TestCase):
 
     def test_full_run_has_no_unexpected_errors(self) -> None:
         errors = [r for r in run_all(self.board) if r.severity is Severity.ERROR]
-        self.assertEqual(len(errors), 1)
-        self.assertEqual(errors[0].rule_id, "power.vdd_rc")
+        self.assertEqual(
+            {r.rule_id for r in errors},
+            {"power.vdd_rc", "timer.supply_grade", "timer.timing_load"},
+        )
 
 
 class RegressionTest(unittest.TestCase):
@@ -189,6 +202,69 @@ class RegressionTest(unittest.TestCase):
             pins.discard(("U3", "5"))
         board.connect("VDD_FILT", "U3", "VDD")
         self.assertEqual(rule_results(board, check_vdd_rc), [])
+
+
+class TimerTest(unittest.TestCase):
+    """555 的三条规则 + 保护芯片 CS：正例报出，反例放过。"""
+
+    def test_q_grade_rejects_lithium_range(self) -> None:
+        board = build_practice_board()
+        results = rule_results(board, check_supply_grade)
+        self.assertEqual(len(results), 1)
+        self.assertIn("TLC555Q", results[0].message)
+        self.assertIn("5V", results[0].message)
+
+    def test_c_grade_accepts_lithium_range(self) -> None:
+        board = build_practice_board()
+        old = board.components["U1"]
+        board.components["U1"] = Component(
+            old.ref, value=old.value, part="TLC555CDR", package=old.package, kind=old.kind
+        )
+        self.assertEqual(rule_results(board, check_supply_grade), [])
+
+    def test_base_clamp_stops_oscillation(self) -> None:
+        board = build_practice_board()
+        results = rule_results(board, check_timing_load)
+        self.assertEqual(len(results), 1)
+        self.assertIn("不起振", results[0].message)
+        self.assertIn("R6", results[0].message)
+
+    def test_large_base_resistor_clears_warning(self) -> None:
+        board = build_practice_board()
+        old = board.components["R6"]
+        board.components["R6"] = Component(
+            old.ref, value="220kΩ", part=old.part, package=old.package, kind=old.kind
+        )
+        self.assertEqual(rule_results(board, check_timing_load), [])
+
+    def test_missing_vdd_cap_is_reported(self) -> None:
+        board = build_practice_board()
+        results = rule_results(board, check_vdd_decoupling)
+        self.assertEqual(len(results), 1)
+        self.assertIn("0.1µF", results[0].message)
+
+    def test_vdd_cap_clears_warning(self) -> None:
+        board = build_practice_board()
+        board.add(Component("C5", value="0.1uF", package="C0603", kind="capacitor"))
+        board.connect("VCC_SW", "C5", "1")
+        board.connect("GND", "C5", "2")
+        self.assertEqual(rule_results(board, check_vdd_decoupling), [])
+
+    def test_cs_direct_to_ground_is_reported(self) -> None:
+        board = build_practice_board()
+        results = rule_results(board, check_cs_resistor)
+        self.assertEqual(len(results), 1)
+        self.assertIn("1kΩ~2kΩ", results[0].message)
+
+    def test_cs_resistor_clears_warning(self) -> None:
+        board = build_practice_board()
+        for pins in board.nets.values():
+            pins.discard(("U3", "2"))
+        board.add(Component("R10", value="1kΩ", package="R0603", kind="resistor"))
+        board.connect("CS", "U3", "CSI")
+        board.connect("CS", "R10", "1")
+        board.connect("GND", "R10", "2")
+        self.assertEqual(rule_results(board, check_cs_resistor), [])
 
 
 class UtilTest(unittest.TestCase):

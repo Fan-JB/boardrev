@@ -83,6 +83,19 @@ class Component:
 class Board:
     components: dict[str, Component] = field(default_factory=dict)
     nets: dict[str, set[Pin]] = field(default_factory=dict)
+    # 网络的工作电压范围（伏）：net → (最低, 最高)。网表里没有电压，
+    # 也不从网名去猜；需要按电压判定的规则在拿不到范围时保持沉默。
+    voltages: dict[str, tuple[float, float]] = field(default_factory=dict)
+
+    def set_rail(self, net: str, low: float, high: float) -> None:
+        """标注一个网络的工作电压范围。"""
+        self.voltages[net] = (low, high)
+
+    def rail_range(self, net: str | None) -> tuple[float, float] | None:
+        """返回网络的工作电压范围；没有标注返回 None。"""
+        if not net:
+            return None
+        return self.voltages.get(net)
 
     def add(self, component: Component) -> Component:
         self.components[component.ref] = component
