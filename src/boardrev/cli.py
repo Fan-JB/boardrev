@@ -1,11 +1,13 @@
 """命令行入口。
 
-    boardrev plan  --request "做一块 USB-C 供电的温湿度小屏" --out ir.json
-    boardrev build --ir examples/usb_c_ir.json --out build
-    boardrev read  --project D:\\EDA project\\555_breathing_led --rails examples/555_rails.json --out board.json
+    boardrev plan   --request "做一块 USB-C 供电的温湿度小屏" --out ir.json
+    boardrev build  --ir examples/usb_c_ir.json --out build
+    boardrev read   --project D:\\EDA project\\555_breathing_led --rails examples/555_rails.json --out board.json
+    boardrev diff   --before a.json --after b.json --out change-plan.json
+    boardrev revise --before a.json --after b.json --out build
 
-plan 与 build 合起来是"从需求到工程"；read 是反方向——把已有工程读成网表，
-再用同一套规则自检。改版（`revise.py`）还没有实现。
+plan / build 是"从需求到工程"；read 是反方向——把已有工程读成网表；
+diff / revise 是改版：先算影响面，再生成改版后的新工程。
 """
 
 from __future__ import annotations
@@ -22,9 +24,14 @@ from .constraints import Ledger
 from .constraints import build as build_ledger
 from .constraints import check as check_ledger
 from .constraints import summarize as summarize_ledger
+from .diff import DiffError
+from .diff import diff as diff_ir
+from .diff import load as load_ir
 from .emit import UnsupportedBlock
 from .ir import DesignIR
 from .reader import ReadError, read_project
+from .revise import ReviseResult, UnsupportedChange
+from .revise import revise_files
 
 
 def _load_ir(path: str) -> DesignIR:
@@ -108,12 +115,60 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
     ledger_check.add_argument("--ledger", required=True, help="改版前生成的账本")
     ledger_check.add_argument("--tool")
 
+    diff_cmd = sub.add_parser("diff", help="两份 IR → 变更计划（改了哪些块、影响哪些网络）")
+    diff_cmd.add_argument("--before", required=True, help="改版前的 IR")
+    diff_cmd.add_argument("--after", required=True, help="改版后的 IR")
+    diff_cmd.add_argument("--out", help="变更计划 JSON 的输出路径（不写则只打印）")
+
+    revise_cmd = sub.add_parser("revise", help="窄版改版：只改电源段，生成改版后的新工程")
+    revise_cmd.add_argument("--before", required=True, help="改版前的 IR")
+    revise_cmd.add_argument("--after", required=True, help="改版后的 IR")
+    revise_cmd.add_argument("--out", default="build", help="输出目录（默认 build）")
+    revise_cmd.add_argument("--name", default="boardrev", help="工程名")
+    revise_cmd.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
+    revise_cmd.add_argument("--design-only", action="store_true", help="只写 design.json，不构建")
+
     args = parser.parse_args(argv)
 
     if args.command == "mcp":
         from .mcp_server import main as mcp_main
 
         return mcp_main()
+
+    if args.command == "diff":
+        try:
+            plan_result = diff_ir(load_ir(args.before), load_ir(args.after))
+        except (DiffError, ValueError) as error:
+            print(f"失败：{error}", file=sys.stderr)
+            return 1
+        print(plan_result.summary())
+        if args.out:
+            written = _write_text(args.out, plan_result.to_json() + "\n")
+            print(f"plan: {written}")
+        return 0
+
+    if args.command == "revise":
+        try:
+            result: ReviseResult = revise_files(
+                args.before,
+                args.after,
+                args.out,
+                name=args.name,
+                tool=args.tool,
+                do_build=not args.design_only,
+            )
+        except (DiffError, UnsupportedChange, OfficialToolMissing, BuildFailed, ValueError) as error:
+            print(f"失败：{error}", file=sys.stderr)
+            return 1
+        print(result.plan.summary())
+        print(result.nets.summary())
+        print(f"design: {result.design_path}")
+        if result.project:
+            print(f"project: {result.project}")
+            print(result.build_summary)
+        print(f"plan: {result.plan_path}")
+        print(f"report: {result.report_path}")
+        return 0
 
     if args.command in ("ledger-build", "ledger-check"):
         try:

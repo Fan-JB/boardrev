@@ -1,0 +1,144 @@
+{
+  "before": {
+    "intent": "USB-C 供电的桌面温湿度小屏"
+  },
+  "after": {
+    "intent": "同款小屏加锂电续命：USB-C 充电、锂电供电，待机 7 天"
+  },
+  "changed": true,
+  "blocks": [
+    {
+      "key": "power.usb_c",
+      "title": "USB-C 受电",
+      "status": "kept",
+      "parts": [
+        "J1",
+        "C1",
+        "R1",
+        "R2"
+      ],
+      "nets": [
+        "CC1",
+        "CC2",
+        "GND",
+        "VBUS"
+      ],
+      "sharedNets": [
+        "GND",
+        "VBUS"
+      ],
+      "recheck": true
+    },
+    {
+      "key": "power.liion",
+      "title": "锂电池充电与保护",
+      "status": "added",
+      "parts": [
+        "J2",
+        "U2",
+        "U3",
+        "Q1",
+        "R3",
+        "R8",
+        "R9",
+        "R10",
+        "R11",
+        "C2",
+        "C3",
+        "C5",
+        "LED1",
+        "LED2"
+      ],
+      "nets": [
+        "BM",
+        "CHRG",
+        "CHRG_K",
+        "CSI",
+        "DRAIN",
+        "GND",
+        "NC",
+        "OC",
+        "OD",
+        "PROG",
+        "STDBY",
+        "STDBY_K",
+        "VBAT",
+        "VBUS",
+        "VDD_DW"
+      ],
+      "sharedNets": [],
+      "recheck": false
+    }
+  ],
+  "fields": [
+    {
+      "field": "power.source",
+      "title": "供电方式",
+      "before": "usb_c",
+      "after": "both",
+      "note": "决定换哪套电源块；这是整份改版的起因"
+    },
+    {
+      "field": "power.battery",
+      "title": "电池参数",
+      "before": null,
+      "after": {
+        "capacity_mah": 1000,
+        "runtime_days": 7
+      },
+      "note": "容量与续航不参与电路生成，只影响选型提示"
+    },
+    {
+      "field": "constraints.cost_cny_max",
+      "title": "成本上限",
+      "before": 25,
+      "after": 45,
+      "note": "预算变化不参与电路生成，只用于选型提示"
+    }
+  ],
+  "impact": {
+    "addBlocks": [
+      "power.liion"
+    ],
+    "removeBlocks": [],
+    "keepBlocks": [
+      "power.usb_c"
+    ],
+    "recheckBlocks": [
+      "power.usb_c"
+    ],
+    "recheckNets": [
+      "GND",
+      "VBUS"
+    ],
+    "keptParts": [
+      "C1",
+      "J1",
+      "R1",
+      "R2"
+    ],
+    "addedParts": [
+      "C2",
+      "C3",
+      "C5",
+      "J2",
+      "LED1",
+      "LED2",
+      "Q1",
+      "R10",
+      "R11",
+      "R3",
+      "R8",
+      "R9",
+      "U2",
+      "U3"
+    ],
+    "removedParts": [],
+    "keptPartRatio": 1.0
+  },
+  "notes": [
+    "电源入口块发生了变化：与它共享网络的下游块要复核；块库之外的电路（外设块）尚未实现，影响面只算到块一级。",
+    "保留块的 GND、VBUS 与变更块相连，引脚集合会变，必须复核后才能算「没改坏」。",
+    "影响面之外的部分默认不动：不改坐标、不动铜皮、不重排位号。"
+  ]
+}

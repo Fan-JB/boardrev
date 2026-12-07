@@ -30,7 +30,7 @@ BoardRev 做的是"接手与改版"：把工程读成一份结构化的需求描
 2. **规则要有出处，判据要能算。** 每条规则标注数据手册页码；能算的阈值按公式算（例如 555 定时节点的基极钳位平衡点），不写"经验上应该"。
 3. **判定分三态。** 通过、不通过、无法判定。缺电压标注或缺手册参数时明确说"判不了"，不用沉默冒充没问题。
 
-现状：第 1 条的影响面计算尚未实现（`diff.py` 规划中）；第 2 条已实现 10 条规则；第 3 条目前只做到"规则沉默"，正式的 `UNVERIFIABLE` 输出尚未实现，列入中期计划。
+现状：第 1 条已实现块级影响面——两份 IR 的差异 → 变更计划，见 `diff.py` 与 `docs/影响面计算.md`；第 2 条已实现 10 条规则；第 3 条三态判定已落地（PASS / FAIL / UNVERIFIABLE）。
 
 ## 适用范围
 
@@ -76,16 +76,17 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 
 | 能力 | 输入 | EDA 操作 | 输出 | 现状 |
 |---|---|---|---|---|
-| 装配 | 需求 IR | 不打开客户端，官方 `build.js` 落盘 `.eprj3` | 工程 + 四道门报告 | USB-C 块已跑通 |
+| 装配 | 需求 IR | 不打开客户端，官方 `build.js` 落盘 `.eprj3` | 工程 + 四道门报告 | USB-C、锂电、两块合并三套均已跑通 |
 | 自检 | `Board` 网表 + 电压标注 | 不操作客户端，纯规则计算 | 缺陷清单，每条带出处 | 10 条规则 |
-| 读懂 | `.eprj3` 工程 | 官方 `netlist.js` 读拓扑，客户端 API 补数值 | 中文设计说明书 | 案例一已实跑，`reader.py` 规划中 |
-| 改版 | 工程 + 一句变更需求 | 只改受影响子图，其余标识保留 | 改版工程 + 变更报告 | 规划中 |
+| 读懂 | `.eprj3` 工程 | 官方 `netlist.js` 读拓扑，客户端 API 补数值 | 中文设计说明书 | 案例一已实跑；`reader.py` 读出练习板 24 器件 / 21 网络 / 78 引脚 |
+| 改版 | 改版前后的需求 IR | 只重做受影响块，其余默认不动 | 改版工程 + 变更计划 + 变更报告 | 窄版已实现（只改电源段），见案例二 |
 
 ## 遇到不支持的情况
 
 原则是"宁可明确拒绝，也不产出看起来能用的错误电路"：
 
-- **块还没录入**：IR 选 `liion` 或 `both` 会得到明确的 `UnsupportedBlock` 提示（8205A 引脚待核对），命令以非零码退出，不写工程。复现方式见 `docs/复现说明.md`。
+- **改版动了外设**：窄版改版只处理电源段。外设变化（增删传感器、换总线）直接报 `UnsupportedChange` 并以非零码退出，不产出半成品工程。块库补上外设块之后才放开。
+- **块还没录入**：选中的块不在块库里会得到明确的 `UnsupportedBlock` 提示，不写工程。扩展点在 `emit.py` 的 `PENDING_BLOCKS`。
 - **电压范围没标注**：需要按电压判定的规则保持沉默，不产生判定，也不从网名去猜电压。调用方要么用 `Board.set_rail` 标注，要么接受"无法判断"。
 - **找不到官方工具**：报 `OfficialToolMissing`，给出克隆到 `vendor/` 和设置环境变量两种解决办法。
 - **位号或电源方向冲突**：在写工程之前就报错，不会带着冲突落盘。
@@ -95,14 +96,14 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 | 案例 | 输入 | 预期输出 | 判定标准 |
 |---|---|---|---|
 | 一 · 文档生成 | 一个无文档的开源工程 | 中文设计说明书 | 模块、电源、接口、风险四节齐全 |
-| 二 · 变更改版 | USB 供电工程 + "改成锂电，待机 7 天" | 改版后的工程 + 变更报告 | 新增充电与保护块；未受影响块标识保留率 ≥ 90% |
+| 二 · 电源改版 | USB-C 供电池 + "加锂电，待机 7 天" | 变更计划 + 改版工程 + 变更报告 | 新增充电与保护块；未受影响块位号保留率 ≥ 90%；四道门 0 错 |
 | 三 · 缺陷检出 | 故意缺 CC 电阻、缺锂电保护的工程 | 缺陷清单 + 定位 | 五类缺陷全部报出，误报 ≤ 1 |
 
-案例一已在 555 呼吸灯练习板上跑过两版，产物与评审记录在 `tests/cases/case-01-doc-gen/`。案例二、三还没设计，输入板会取自与练习板不同的工程，用来证明同一套能力可迁移。
+案例一已在 555 呼吸灯练习板上跑过两版，产物与评审记录在 `tests/cases/case-01-doc-gen/`。案例二已跑通窄版（只改电源段），输入、命令、预期输出在 `tests/cases/case-02-power-revise/`，影响面的算法见 `docs/影响面计算.md`。案例三还没设计，输入板会取自与练习板不同的工程，用来证明同一套能力可迁移。
 
 ## 项目状态
 
-确定性工具层已经跑通：需求 IR、规则自检、USB-C 块装配、官方工具对接。`agent.py` 把一句中文变成 IR（模型只翻译，判错和重试由代码做）；`reader.py` 反过来把已有工程读成网表——拓扑来自官方 `netlist.js`，数值来自 BOM，电压由 rails 文件显式标注。缺证据时规则不再沉默，而是判 `UNVERIFIABLE`。还缺"做改版决定"（`diff.py` / `revise.py`）。
+确定性工具层已经跑通：需求 IR、规则自检、USB-C 与锂电块装配、官方工具对接、读已有工程、约束账本、缺陷注入基准，以及**窄版改版**——两份 IR 的差异先算影响面，再生成改版后的新工程与变更报告（`diff.py` / `revise.py`，见案例二）。`agent.py` 把一句中文变成 IR（模型只翻译，判错和重试由代码做）；`reader.py` 反过来把已有工程读成网表——拓扑来自官方 `netlist.js`，数值来自 BOM，电压由 rails 文件显式标注。缺证据时规则不再沉默，而是判 `UNVERIFIABLE`。还缺 in-place 改版（保留原铜皮要客户端 API）与案例三。
 
 - [x] 需求 IR 定义与校验
 - [x] 功能块接口定义
@@ -114,11 +115,13 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 - [x] 约束账本（`constraints.py`）：电源域 / 锁定网络 / 关键接口，改版前后逐条核对
 - [x] 缺陷注入基准：14 类注入全部检出，对照组 0 误报（`docs/缺陷注入报告.md`）
 - [x] MCP stdio 服务（`mcp_server.py`）：4 个工具，14 个协议与工具测试
-- [x] 共计 93 个测试（23 规则 + 10 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准 + 14 约束），全部通过
+- [x] 变更计划（`diff.py`）：两份 IR 的差异 → 块级增删 + 共享网络影响面 + 位号保留率
+- [x] 窄版改版（`revise.py`）：只改电源段，产出改版工程 + 网表差异 + 变更报告（案例二）
+- [x] 共计 111 个测试（23 规则 + 10 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准 + 14 约束 + 9 变更计划 + 9 改版），全部通过
 - [ ] 主控与外设功能块
 - [ ] 电源树校验（电流、续航、成本）
-- [ ] 增量改版（`diff.py` / `revise.py`）
-- [ ] 三个测试案例跑通
+- [ ] in-place 改版（保留原 PCB 铜皮，需要客户端 API）
+- [ ] 三个测试案例跑通（一、二已跑通，缺案例三）
 - [ ] 多模型兼容验证
 
 ## 快速开始
@@ -144,7 +147,11 @@ python -m boardrev.cli read --project "D:\EDA project\555_breathing_led" --rails
 python -m boardrev.cli ledger-build --project "D:\EDA project\555_breathing_led" --rails examples\555_rails.json --lock "VBAT,GND,VCC_SW" --interface "usb=CC1,CC2" --out ledger.json
 python -m boardrev.cli ledger-check --project "D:\EDA project\555_breathing_led" --rails examples\555_rails.json --ledger ledger.json
 
-:: 7. 跑测试（不需要网络，也不需要 key）
+:: 7. 改版：先看影响面，再生成改版后的新工程（案例二的两份输入就在 tests\cases 下）
+python -m boardrev.cli diff --before tests\cases\case-02-power-revise\inputs\before.json --after tests\cases\case-02-power-revise\inputs\after.json --out change-plan.json
+python -m boardrev.cli revise --before tests\cases\case-02-power-revise\inputs\before.json --after tests\cases\case-02-power-revise\inputs\after.json --out build\case-02 --name boardrev
+
+:: 8. 跑测试（不需要网络，也不需要 key）
 python -m unittest discover -s tests
 ```
 
@@ -211,15 +218,15 @@ boardrev/
 │  ├─ model.py       板级网表模型：器件、网络、引脚映射、电源范围（已实现）
 │  ├─ blocks/        功能块库，一个块 = 一份验证过的电路模块（已实现 USB-C 供电、锂电充电保护）
 │  ├─ checks/        电气规则自检，每条带出处（已实现 10 条）
-│  ├─ emit.py        块 + IR → design.json（已实现 USB-C 块）
+│  ├─ emit.py        块 + IR → design.json（已实现 USB-C 与锂电两块）
 │  ├─ assemble.py    调官方 build.js、收检查报告（已实现）
 │  ├─ mcp_server.py  MCP stdio 服务：4 个工具（已实现）
 │  ├─ cli.py         命令行入口（已实现）
 │  ├─ reader.py      已有工程 → Board：网表补拓扑，BOM 补数值（已实现）
 │  ├─ constraints.py 约束账本：电源域 / 锁定网络 / 关键接口（已实现）
 │  ├─ fixtures.py    夹具：一张改好的对照板，缺陷注入基准的对照组（已实现）
-│  ├─ revise.py      变更计划 → 编辑脚本（规划中）
-│  └─ diff.py        IR diff → 变更计划（规划中）
+│  ├─ revise.py      窄版改版：只改电源段 → 新工程 + 变更报告（已实现）
+│  └─ diff.py        两份 IR → 变更计划（块级增删 + 影响面，已实现）
 ├─ examples/         可直接跑的 IR 示例 + rails 电压标注示例
 ├─ scripts/          fetch-official.cmd 拉官方工具；bench.py 缺陷注入基准
 ├─ tests/cases/      三个测试案例的输入与预期输出

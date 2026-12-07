@@ -1,0 +1,14 @@
+{
+  "intent": "同款小屏加锂电续命：USB-C 充电、锂电供电，待机 7 天",
+  "power": {
+    "source": "both",
+    "battery": {
+      "capacity_mah": 1000,
+      "runtime_days": 7
+    }
+  },
+  "peripherals": [],
+  "constraints": {
+    "cost_cny_max": 45
+  }
+}

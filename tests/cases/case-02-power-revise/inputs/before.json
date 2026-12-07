@@ -1,0 +1,11 @@
+{
+  "intent": "USB-C 供电的桌面温湿度小屏",
+  "power": {
+    "source": "usb_c",
+    "battery": null
+  },
+  "peripherals": [],
+  "constraints": {
+    "cost_cny_max": 25
+  }
+}
