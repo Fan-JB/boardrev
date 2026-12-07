@@ -2,9 +2,10 @@
 
     boardrev plan  --request "做一块 USB-C 供电的温湿度小屏" --out ir.json
     boardrev build --ir examples/usb_c_ir.json --out build
+    boardrev read  --project D:\\EDA project\\555_breathing_led --rails examples/555_rails.json --out board.json
 
-两条命令合起来就是一条最小链路：人话 → 需求 IR → design.json → 官方工程。
-读取已有工程（`reader.py`）与改版（`revise.py`）还没有实现。
+plan 与 build 合起来是"从需求到工程"；read 是反方向——把已有工程读成网表，
+再用同一套规则自检。改版（`revise.py`）还没有实现。
 """
 
 from __future__ import annotations
@@ -16,8 +17,10 @@ from pathlib import Path
 
 from .agent import AgentError, ModelClient, client_from_env, plan, trace_payload
 from .assemble import BuildFailed, OfficialToolMissing, assemble
+from .checks import format_report, run_all
 from .emit import UnsupportedBlock
 from .ir import DesignIR
+from .reader import ReadError, read_project
 
 
 def _load_ir(path: str) -> DesignIR:
@@ -53,12 +56,38 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
 
     sub.add_parser("mcp", help="以 MCP stdio 服务运行，供 Claude Code / Cursor 等宿主调用")
 
+    read_cmd = sub.add_parser("read", help="已有工程 → 板级网表（board.json）")
+    read_cmd.add_argument("--project", required=True, help=".eprj3 工程目录")
+    read_cmd.add_argument("--bom", help="BOM 的 csv 路径，默认自动找 exports/*BOM*.csv")
+    read_cmd.add_argument("--rails", help="电压标注 JSON：{网络: [最低, 最高]}")
+    read_cmd.add_argument("--out", default="board.json", help="网表输出路径（默认 board.json）")
+    read_cmd.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
+    read_cmd.add_argument("--check", action="store_true", help="读出来后顺手跑全部规则")
+
     args = parser.parse_args(argv)
 
     if args.command == "mcp":
         from .mcp_server import main as mcp_main
 
         return mcp_main()
+
+    if args.command == "read":
+        try:
+            report = read_project(
+                args.project, bom=args.bom, rails=args.rails, tool=args.tool
+            )
+        except (ReadError, OfficialToolMissing) as error:
+            print(f"失败：{error}", file=sys.stderr)
+            return 1
+
+        board_json = json.dumps(report.board.to_dict(), ensure_ascii=False, indent=2)
+        written = _write_text(args.out, board_json + "\n")
+        print(report.summary())
+        print(f"board: {written}")
+        if args.check:
+            print()
+            print(format_report(run_all(report.board)))
+        return 0
 
     if args.command == "plan":
         try:

@@ -158,6 +158,30 @@ class Board:
         remaining = [name for name in nets if name != net]
         return remaining[0] if len(remaining) == 1 else None
 
+    def to_dict(self) -> dict:
+        """序列化成 `from_dict` 能吃回去的结构，方便存档与对照。
+
+        引脚按位号和引脚名排序，保证同一张网表每次导出的文件逐字节一致——
+        案例要"同一输入重跑结果一致"，这一条是前提。
+        """
+        components: dict[str, dict] = {}
+        for ref in sorted(self.components):
+            item = self.components[ref]
+            components[ref] = {
+                "value": item.value,
+                "part": item.part,
+                "package": item.package,
+                "kind": item.kind,
+            }
+        nets = {
+            net: [[ref, pin] for ref, pin in sorted(pins)]
+            for net, pins in sorted(self.nets.items())
+        }
+        voltages = {
+            net: [low, high] for net, (low, high) in sorted(self.voltages.items())
+        }
+        return {"components": components, "nets": nets, "voltages": voltages}
+
     @classmethod
     def from_dict(cls, data: dict) -> "Board":
         """从 JSON 结构还原一张网表。
