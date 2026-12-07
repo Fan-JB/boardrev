@@ -102,15 +102,17 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 
 ## 项目状态
 
-确定性工具层已经跑通：需求 IR、规则自检、USB-C 块装配、官方工具对接。还缺三层——"听懂人话"（`agent.py`，模型调用）、"读懂工程"（`reader.py`）、"做改版决定"（`diff.py` / `revise.py`）。README 不把这三层写成已完成。
+确定性工具层已经跑通：需求 IR、规则自检、USB-C 块装配、官方工具对接。`agent.py` 也接上了：一句中文经一次模型调用变成 IR，解析或校验不过就带着具体错误重问一次，两次不行就报错退出，不写文件。还缺"读懂工程"（`reader.py`）与"做改版决定"（`diff.py` / `revise.py`）。
+
+模型只做翻译。它不选阻值、不算电流、不画原理图——那些由块库和规则层用确定性代码完成，所以同一句话得到同一份 IR，评委能复现。
 
 - [x] 需求 IR 定义与校验
 - [x] 功能块接口定义
 - [x] 供电类功能块定义（USB-C、锂电充电与保护）
 - [x] 电气规则自检（10 条规则，22 个规则测试）
 - [x] 装配：IR → `design.json` → 官方 `build.js`（已接 USB-C 块，锂电块待录入）
-- [x] 共计 27 个测试（22 个规则 + 5 个装配），全部通过
-- [ ] 自然语言 → 需求 IR（`agent.py`）
+- [x] 自然语言 → 需求 IR（`agent.py`）；离线假模型可跑，真实调用记录待补
+- [x] 共计 38 个测试（22 个规则 + 5 个装配 + 11 个 agent），全部通过
 - [ ] 主控与外设功能块
 - [ ] 电源树校验（电流、续航、成本）
 - [ ] 读取已有工程与增量改版
@@ -126,10 +128,14 @@ python -m pip install -e .
 :: 2. 拉官方工具（一次性）
 scripts\fetch-official.cmd
 
-:: 3. 装配一块 USB-C 电源板
-python -m boardrev.cli build --ir examples/usb_c_ir.json --out build
+:: 3. 一句中文变成需求 IR（需要模型 key，见 docs\model-runs\README.md）
+set BOARDREV_API_KEY=你的key
+python -m boardrev.cli plan --request "做一块 USB-C 供电的温湿度小屏" --out ir.json
 
-:: 4. 跑测试
+:: 4. 装配成工程
+python -m boardrev.cli build --ir ir.json --out build
+
+:: 5. 跑测试（不需要网络，也不需要 key）
 python -m unittest discover -s tests
 ```
 
@@ -141,6 +147,7 @@ python -m unittest discover -s tests
 boardrev/
 ├─ src/boardrev/
 │  ├─ ir.py          需求 IR：自然语言与电路之间的中间表示（已实现）
+│  ├─ agent.py       自然语言 → 需求 IR：一次模型调用 + 校验 + 带错误重试（已实现）
 │  ├─ model.py       板级网表模型：器件、网络、引脚映射、电源范围（已实现）
 │  ├─ blocks/        功能块库，一个块 = 一份验证过的电路模块（已实现 USB-C 供电、锂电充电保护）
 │  ├─ checks/        电气规则自检，每条带出处（已实现 10 条）
@@ -153,7 +160,7 @@ boardrev/
 ├─ examples/         可直接跑的 IR 示例
 ├─ scripts/          fetch-official.cmd：拉取官方 eprj3-skill
 ├─ tests/cases/      三个测试案例的输入与预期输出
-└─ docs/             目标验收表、开发日志、复现说明
+└─ docs/             目标验收表、开发日志、复现说明、model-runs（真实模型调用记录）
 ```
 
 ## 环境要求
