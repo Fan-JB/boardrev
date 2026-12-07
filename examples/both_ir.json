@@ -1,0 +1,1 @@
+{"intent": "USB-C 与锂电都要（复现 both 合并）", "power": {"source": "both", "battery": {"capacity_mah": 1000, "runtime_days": 7}}, "peripherals": [], "constraints": {}}

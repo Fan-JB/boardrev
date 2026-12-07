@@ -1,0 +1,9 @@
+{
+  "intent": "说了锂电却没给电池参数（用于复现 IR 校验失败）",
+  "power": {
+    "source": "liion",
+    "battery": null
+  },
+  "peripherals": [],
+  "constraints": {}
+}

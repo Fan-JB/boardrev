@@ -108,13 +108,13 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 - [x] 功能块接口定义
 - [x] 供电类功能块定义（USB-C、锂电充电与保护）
 - [x] 电气规则自检（10 条规则，三态判定，23 个规则测试）
-- [x] 装配：IR → `design.json` → 官方 `build.js`（已接 USB-C 块，锂电块待录入）
+- [x] 装配：IR → `design.json` → 官方 `build.js`（USB-C 与锂电两块均已录入，`both` 可合并）
 - [x] 自然语言 → 需求 IR（`agent.py`）；真实调用 `attempts`=1，记录在 `docs/model-runs/`
 - [x] 读已有工程（`reader.py`）：练习板 24 器件 / 21 网络 / 78 引脚与官方网表一致
 - [x] 约束账本（`constraints.py`）：电源域 / 锁定网络 / 关键接口，改版前后逐条核对
 - [x] 缺陷注入基准：14 类注入全部检出，对照组 0 误报（`docs/缺陷注入报告.md`）
 - [x] MCP stdio 服务（`mcp_server.py`）：4 个工具，14 个协议与工具测试
-- [x] 共计 89 个测试（23 规则 + 6 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准 + 14 约束），全部通过
+- [x] 共计 93 个测试（23 规则 + 10 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准 + 14 约束），全部通过
 - [ ] 主控与外设功能块
 - [ ] 电源树校验（电流、续航、成本）
 - [ ] 增量改版（`diff.py` / `revise.py`）
@@ -134,7 +134,7 @@ scripts\fetch-official.cmd
 set BOARDREV_API_KEY=你的key
 python -m boardrev.cli plan --request "做一块 USB-C 供电的温湿度小屏" --out ir.json
 
-:: 4. 装配成工程
+:: 4. 装配成工程（锂电块示例：examples\liion_ir.json；两块合并：examples\both_ir.json）
 python -m boardrev.cli build --ir ir.json --out build
 
 :: 5. 读一块已有工程，并用同一套规则自检

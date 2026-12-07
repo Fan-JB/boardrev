@@ -1,5 +1,5 @@
 {
-  "intent": "锂电供电练习板（用于复现「块未录入」的报错）",
+  "intent": "锂电供电练习板（TP4056 充电 + DW01A/8205A 保护）",
   "power": {
     "source": "liion",
     "battery": {
