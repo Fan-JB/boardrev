@@ -1,0 +1,12 @@
+{
+  "intent": "锂电供电练习板（用于复现「块未录入」的报错）",
+  "power": {
+    "source": "liion",
+    "battery": {
+      "capacity_mah": 1000,
+      "runtime_days": 7
+    }
+  },
+  "peripherals": [],
+  "constraints": {}
+}

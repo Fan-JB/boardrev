@@ -250,6 +250,13 @@ class TimerTest(unittest.TestCase):
         board.connect("GND", "C5", "2")
         self.assertEqual(rule_results(board, check_vdd_decoupling), [])
 
+    def test_without_rail_annotation_rules_stay_silent(self) -> None:
+        """电压不在网表里：没标注时规则不判，也不从网名猜。"""
+        board = build_practice_board()
+        board.voltages.clear()
+        self.assertEqual(rule_results(board, check_supply_grade), [])
+        self.assertEqual(rule_results(board, check_timing_load), [])
+
     def test_cs_direct_to_ground_is_reported(self) -> None:
         board = build_practice_board()
         results = rule_results(board, check_cs_resistor)

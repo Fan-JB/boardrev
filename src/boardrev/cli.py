@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from .assemble import OfficialToolMissing, BuildFailed, assemble
+from .emit import UnsupportedBlock
 from .ir import DesignIR
 
 
@@ -44,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
                 tool=args.tool,
                 do_build=not args.design_only,
             )
-        except (OfficialToolMissing, BuildFailed, ValueError) as error:
+        except (OfficialToolMissing, BuildFailed, UnsupportedBlock, ValueError) as error:
             print(f"失败：{error}", file=sys.stderr)
             return 1
 
