@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -87,6 +88,25 @@ class AssembleTest(unittest.TestCase):
             # design.json 必须能读回来，说明写盘格式稳定
             saved = json.loads((Path(tmp) / "design.json").read_text(encoding="utf-8"))
             self.assertEqual(len(saved["parts"]), 4)
+
+
+class FindToolTest(unittest.TestCase):
+    def test_relative_path_is_resolved_to_absolute(self) -> None:
+        """回归：相对路径当 cwd 用，会让脚本路径拼成 vendor/x/vendor/x。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "skill"
+            (root / "scripts").mkdir(parents=True)
+            (root / "scripts" / "build.js").write_text("", encoding="utf-8")
+
+            previous = Path.cwd()
+            os.chdir(tmp)
+            try:
+                found = find_tool("skill")
+            finally:
+                os.chdir(previous)
+
+            self.assertTrue(found.is_absolute(), found)
+            self.assertTrue((found / "scripts" / "build.js").is_file())
 
 
 if __name__ == "__main__":

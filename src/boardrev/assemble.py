@@ -42,7 +42,9 @@ def find_tool(explicit: str | Path | None = None) -> Path:
             continue
         path = Path(candidate)
         if (path / "scripts" / "build.js").is_file():
-            return path
+            # 必须返回绝对路径：_run 会把这个目录当 cwd，脚本路径若仍是相对路径
+            # 就会相对新 cwd 再拼一次，变成 vendor/x/vendor/x/scripts/build.js
+            return path.resolve()
     raise OfficialToolMissing(
         "找不到官方 easyeda-eprj3-skill。克隆到 vendor/easyeda-eprj3-skill，"
         "或设置环境变量 BOARDREV_EPRJ3_SKILL 指向仓库根目录。"
@@ -66,7 +68,7 @@ def _run(
 def geometry(design_path: str | Path, *, tool: str | Path | None = None) -> dict[str, Any]:
     """只解析几何，不写工程。返回 build.js 的 JSON。"""
     tool_path = find_tool(tool)
-    proc = _run(tool_path, ["--design", str(design_path), "--geometry"])
+    proc = _run(tool_path, ["--design", str(Path(design_path).resolve()), "--geometry"])
     if proc.returncode != 0:
         raise BuildFailed(proc.stderr.strip() or proc.stdout.strip())
     return json.loads(proc.stdout)
@@ -82,13 +84,16 @@ def build(
 ) -> dict[str, Any]:
     """完整构建：写工程 + 五道门 + 报告。返回解析后的 build.json。"""
     tool_path = find_tool(tool)
-    report = Path(report_path) if report_path else Path(project_dir) / "build.json"
+    # build.js 的 cwd 是工具目录，所有路径必须先转绝对，否则会被解析到工具目录下面
+    design = Path(design_path).resolve()
+    project = Path(project_dir).resolve()
+    report = Path(report_path).resolve() if report_path else project / "build.json"
     report.parent.mkdir(parents=True, exist_ok=True)
     args = [
         "--design",
-        str(design_path),
+        str(design),
         "--dir",
-        str(project_dir),
+        str(project),
         "--report",
         str(report),
     ]
