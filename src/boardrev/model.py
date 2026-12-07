@@ -158,6 +158,65 @@ class Board:
         remaining = [name for name in nets if name != net]
         return remaining[0] if len(remaining) == 1 else None
 
+    @classmethod
+    def from_dict(cls, data: dict) -> "Board":
+        """从 JSON 结构还原一张网表。
+
+        结构：
+
+            {
+              "components": {"R1": {"value": "5.1kΩ", "kind": "resistor"}},
+              "nets": {"CC1": [["J1", "A5"], ["R1", "1"]]},
+              "voltages": {"VBAT": [2.4, 4.2]}
+            }
+
+        引脚必须写成 `[位号, 引脚]` 的两元组；位号里本来就可能带连字符，
+        所以不接受 "R1-1" 这种拼起来的字符串，避免解析歧义。
+        """
+        if not isinstance(data, dict):
+            raise ValueError("board 必须是一个对象")
+
+        board = cls()
+        components = data.get("components") or {}
+        if not isinstance(components, dict):
+            raise ValueError("components 必须是 {位号: 描述} 的对象")
+
+        allowed = {"value", "part", "package", "kind"}
+        for ref, spec in components.items():
+            if isinstance(spec, str):
+                spec = {"value": spec}
+            if not isinstance(spec, dict):
+                raise ValueError(f"器件 {ref} 的描述必须是对象或字符串")
+            unknown = set(spec) - allowed
+            if unknown:
+                raise ValueError(f"器件 {ref} 有未知字段：{', '.join(sorted(unknown))}")
+            board.add(Component(ref=str(ref), **spec))
+
+        nets = data.get("nets") or {}
+        if not isinstance(nets, dict):
+            raise ValueError("nets 必须是 {网络名: 引脚列表} 的对象")
+        for net, pins in nets.items():
+            for item in pins:
+                if not isinstance(item, (list, tuple)) or len(item) != 2:
+                    raise ValueError(
+                        f"网络 {net} 的引脚必须写成 [位号, 引脚]，收到 {item!r}"
+                    )
+                ref, pin = item
+                board.connect(str(net), str(ref), str(pin))
+
+        voltages = data.get("voltages") or {}
+        if not isinstance(voltages, dict):
+            raise ValueError("voltages 必须是 {网络名: [最低, 最高]} 的对象")
+        for net, span in voltages.items():
+            if not isinstance(span, (list, tuple)) or len(span) != 2:
+                raise ValueError(f"电压范围 {net} 必须写成 [最低, 最高]")
+            low, high = float(span[0]), float(span[1])
+            if low > high:
+                raise ValueError(f"电压范围 {net} 的最低值大于最高值")
+            board.set_rail(str(net), low, high)
+
+        return board
+
     @staticmethod
     def is_ground(net: str | None) -> bool:
         return bool(net) and net.upper().startswith("GND")

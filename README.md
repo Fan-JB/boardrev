@@ -109,10 +109,11 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 - [x] 需求 IR 定义与校验
 - [x] 功能块接口定义
 - [x] 供电类功能块定义（USB-C、锂电充电与保护）
-- [x] 电气规则自检（10 条规则，22 个规则测试）
+- [x] 电气规则自检（10 条规则，23 个规则测试）
 - [x] 装配：IR → `design.json` → 官方 `build.js`（已接 USB-C 块，锂电块待录入）
 - [x] 自然语言 → 需求 IR（`agent.py`）；离线假模型可跑，真实调用记录待补
-- [x] 共计 38 个测试（22 个规则 + 5 个装配 + 11 个 agent），全部通过
+- [x] MCP stdio 服务（`mcp_server.py`）：4 个工具，13 个协议与工具测试
+- [x] 共计 52 个测试（23 个规则 + 5 个装配 + 11 个 agent + 13 个 MCP），全部通过
 - [ ] 主控与外设功能块
 - [ ] 电源树校验（电流、续航、成本）
 - [ ] 读取已有工程与增量改版
@@ -141,6 +142,37 @@ python -m unittest discover -s tests
 
 产物是 `build/design.json`（电路定义）和 `build/boardrev/boardrev.eprj3`（工程，可用 easyeda-viewer 或客户端打开）。完整步骤见 `docs/复现说明.md`。
 
+## MCP 接入
+
+仓库自带零依赖 MCP stdio 服务，Claude Code、Cursor 等宿主可直接挂载：
+
+```json
+{
+  "mcpServers": {
+    "boardrev": {
+      "command": "python",
+      "args": ["-m", "boardrev.mcp_server"],
+      "env": {
+        "PYTHONPATH": "D:/claude/demo/boardrev/src",
+        "BOARDREV_API_KEY": "只调 check_board / build_ir 时可不填"
+      }
+    }
+  }
+}
+```
+
+四个工具：`list_rules` 列出规则与出处；`check_board` 对网表逐规则给出 `pass` / `info` / `fail`；`build_ir` 把 IR 装配成工程；`plan_request` 把中文需求变成 IR。也可以直接 `boardrev mcp` 启动。
+
+`check_board` 的网表格式：
+
+```json
+{
+  "components": {"R1": {"value": "5.1kΩ", "kind": "resistor"}},
+  "nets": {"CC1": [["J1", "A5"], ["R1", "1"]], "GND": [["R1", "2"]]},
+  "voltages": {"VBAT": [2.4, 4.2]}
+}
+```
+
 ## 目录结构
 
 ```
@@ -153,6 +185,7 @@ boardrev/
 │  ├─ checks/        电气规则自检，每条带出处（已实现 10 条）
 │  ├─ emit.py        块 + IR → design.json（已实现 USB-C 块）
 │  ├─ assemble.py    调官方 build.js、收检查报告（已实现）
+│  ├─ mcp_server.py  MCP stdio 服务：4 个工具（已实现）
 │  ├─ cli.py         命令行入口（已实现）
 │  ├─ reader.py      已有工程 → Board（规划中）
 │  ├─ revise.py      变更计划 → 编辑脚本（规划中）

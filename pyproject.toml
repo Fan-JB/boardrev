@@ -12,6 +12,7 @@ dependencies = []
 
 [project.scripts]
 boardrev = "boardrev.cli:main"
+boardrev-mcp = "boardrev.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

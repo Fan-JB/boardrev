@@ -51,7 +51,14 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
     build.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
     build.add_argument("--design-only", action="store_true", help="只写 design.json，不构建")
 
+    sub.add_parser("mcp", help="以 MCP stdio 服务运行，供 Claude Code / Cursor 等宿主调用")
+
     args = parser.parse_args(argv)
+
+    if args.command == "mcp":
+        from .mcp_server import main as mcp_main
+
+        return mcp_main()
 
     if args.command == "plan":
         try:
