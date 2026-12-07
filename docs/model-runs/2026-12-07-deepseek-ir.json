@@ -1,0 +1,25 @@
+{
+  "intent": "USB-C 供电温湿度小屏",
+  "power": {
+    "source": "usb_c",
+    "battery": null
+  },
+  "peripherals": [
+    {
+      "type": "temp_humidity",
+      "bus": "i2c",
+      "required": true,
+      "attrs": {}
+    },
+    {
+      "type": "display",
+      "bus": "spi",
+      "required": true,
+      "attrs": {}
+    }
+  ],
+  "constraints": {
+    "cost_cny_max": null,
+    "board_size_mm": null
+  }
+}

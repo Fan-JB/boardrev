@@ -1,0 +1,38 @@
+{
+  "recorded_at": "2026-12-07T11:44:04+00:00",
+  "model": "deepseek-chat",
+  "base_url": "https://api.deepseek.com/v1",
+  "request": "做一块 USB-C 供电的温湿度小屏",
+  "attempts": 1,
+  "responses": [
+    {
+      "errors": [],
+      "raw": "{\"intent\": \"USB-C 供电温湿度小屏\", \"power\": {\"source\": \"usb_c\", \"battery\": null}, \"peripherals\": [{\"type\": \"temp_humidity\", \"bus\": \"i2c\", \"required\": true, \"attrs\": {}}, {\"type\": \"display\", \"bus\": \"spi\", \"required\": true, \"attrs\": {}}], \"constraints\": {}}"
+    }
+  ],
+  "ir": {
+    "intent": "USB-C 供电温湿度小屏",
+    "power": {
+      "source": "usb_c",
+      "battery": null
+    },
+    "peripherals": [
+      {
+        "type": "temp_humidity",
+        "bus": "i2c",
+        "required": true,
+        "attrs": {}
+      },
+      {
+        "type": "display",
+        "bus": "spi",
+        "required": true,
+        "attrs": {}
+      }
+    ],
+    "constraints": {
+      "cost_cny_max": null,
+      "board_size_mm": null
+    }
+  }
+}
