@@ -18,6 +18,10 @@ from pathlib import Path
 from .agent import AgentError, ModelClient, client_from_env, plan, trace_payload
 from .assemble import BuildFailed, OfficialToolMissing, assemble
 from .checks import format_report, run_all
+from .constraints import Ledger
+from .constraints import build as build_ledger
+from .constraints import check as check_ledger
+from .constraints import summarize as summarize_ledger
 from .emit import UnsupportedBlock
 from .ir import DesignIR
 from .reader import ReadError, read_project
@@ -33,6 +37,24 @@ def _write_text(path: str, text: str) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     return target
+
+
+def _split_networks(text: str | None) -> tuple[str, ...]:
+    """把 "VBAT,GND" 拆成元组；空值拆成空元组。"""
+    if not text:
+        return ()
+    return tuple(item.strip() for item in text.split(",") if item.strip())
+
+
+def _parse_interfaces(items: list[str]) -> dict[str, tuple[str, ...]]:
+    """把 ["usb=CC1,CC2"] 拆成 {"usb": ("CC1", "CC2")}。"""
+    group: dict[str, tuple[str, ...]] = {}
+    for item in items:
+        if "=" not in item:
+            raise ValueError(f"接口要写成 名字=网络,网络，收到 {item!r}")
+        name, nets = item.split("=", 1)
+        group[name.strip()] = _split_networks(nets)
+    return group
 
 
 def main(argv: list[str] | None = None, client: ModelClient | None = None) -> int:
@@ -64,12 +86,68 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
     read_cmd.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
     read_cmd.add_argument("--check", action="store_true", help="读出来后顺手跑全部规则")
 
+    ledger_build = sub.add_parser("ledger-build", help="从工程抽约束账本（改版前）")
+    ledger_build.add_argument("--project", required=True, help=".eprj3 工程目录")
+    ledger_build.add_argument("--bom")
+    ledger_build.add_argument("--rails")
+    ledger_build.add_argument("--lock", help="锁定网络，逗号分隔，如 VBAT,GND")
+    ledger_build.add_argument(
+        "--interface",
+        action="append",
+        default=[],
+        metavar="名字=网络,网络",
+        help="关键接口，如 usb=CC1,CC2；可重复",
+    )
+    ledger_build.add_argument("--out", default="ledger.json", help="账本输出路径")
+    ledger_build.add_argument("--tool")
+
+    ledger_check = sub.add_parser("ledger-check", help="改版后逐条核对账本")
+    ledger_check.add_argument("--project", required=True, help="改版后的工程目录")
+    ledger_check.add_argument("--bom")
+    ledger_check.add_argument("--rails")
+    ledger_check.add_argument("--ledger", required=True, help="改版前生成的账本")
+    ledger_check.add_argument("--tool")
+
     args = parser.parse_args(argv)
 
     if args.command == "mcp":
         from .mcp_server import main as mcp_main
 
         return mcp_main()
+
+    if args.command in ("ledger-build", "ledger-check"):
+        try:
+            report = read_project(
+                args.project, bom=args.bom, rails=args.rails, tool=args.tool
+            )
+        except (ReadError, OfficialToolMissing) as error:
+            print(f"失败：{error}", file=sys.stderr)
+            return 1
+
+        if args.command == "ledger-build":
+            try:
+                ledger = build_ledger(
+                    report.board,
+                    locked=_split_networks(args.lock),
+                    interfaces=_parse_interfaces(args.interface),
+                )
+            except KeyError as error:
+                print(f"失败：{error.args[0]}", file=sys.stderr)
+                return 1
+            except ValueError as error:
+                print(f"失败：{error}", file=sys.stderr)
+                return 1
+            written = ledger.save(args.out)
+            print(
+                f"电源域 {len(ledger.rails)} 个，锁定网络 {len(ledger.locked)} 个，"
+                f"接口 {len(ledger.interfaces)} 个"
+            )
+            print(f"ledger: {written}")
+            return 0
+
+        problems = check_ledger(Ledger.load(args.ledger), report.board)
+        print(summarize_ledger(problems))
+        return 0 if not problems else 1
 
     if args.command == "read":
         try:

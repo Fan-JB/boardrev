@@ -111,9 +111,10 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 - [x] 装配：IR → `design.json` → 官方 `build.js`（已接 USB-C 块，锂电块待录入）
 - [x] 自然语言 → 需求 IR（`agent.py`）；真实调用 `attempts`=1，记录在 `docs/model-runs/`
 - [x] 读已有工程（`reader.py`）：练习板 24 器件 / 21 网络 / 78 引脚与官方网表一致
+- [x] 约束账本（`constraints.py`）：电源域 / 锁定网络 / 关键接口，改版前后逐条核对
 - [x] 缺陷注入基准：14 类注入全部检出，对照组 0 误报（`docs/缺陷注入报告.md`）
 - [x] MCP stdio 服务（`mcp_server.py`）：4 个工具，14 个协议与工具测试
-- [x] 共计 75 个测试（23 规则 + 6 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准），全部通过
+- [x] 共计 89 个测试（23 规则 + 6 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准 + 14 约束），全部通过
 - [ ] 主控与外设功能块
 - [ ] 电源树校验（电流、续航、成本）
 - [ ] 增量改版（`diff.py` / `revise.py`）
@@ -139,7 +140,11 @@ python -m boardrev.cli build --ir ir.json --out build
 :: 5. 读一块已有工程，并用同一套规则自检
 python -m boardrev.cli read --project "D:\EDA project\555_breathing_led" --rails examples\555_rails.json --out board.json --check
 
-:: 6. 跑测试（不需要网络，也不需要 key）
+:: 6. 抽约束账本，改版后逐条核对（改版前后各跑一次）
+python -m boardrev.cli ledger-build --project "D:\EDA project\555_breathing_led" --rails examples\555_rails.json --lock "VBAT,GND,VCC_SW" --interface "usb=CC1,CC2" --out ledger.json
+python -m boardrev.cli ledger-check --project "D:\EDA project\555_breathing_led" --rails examples\555_rails.json --ledger ledger.json
+
+:: 7. 跑测试（不需要网络，也不需要 key）
 python -m unittest discover -s tests
 ```
 
@@ -158,6 +163,12 @@ python -m unittest discover -s tests
 ## 缺陷注入基准
 
 `python scripts/bench.py` 拿一张改好的对照板，每次只破坏一处，跑全部规则：11 类真实缺陷是否检出、3 类证据缺失是否报"判不了"、有没有牵连别的规则误报。当前结果：**14 类全部命中，对照组 0 误报**，报告在 `docs/缺陷注入报告.md`，由脚本生成，可重复运行。
+
+## 约束账本
+
+改版的难点不是改，是证明"没改坏"。`constraints.py` 在改版前从板上抽一份账本，改完逐条核对，只锁三类：**电源域**（网络、电压范围、上面的器件）、**锁定网络**（引脚集合必须一模一样）、**关键接口**（网络必须还在、引脚不能少）。核对只回答"还在不在、还够不够"，不比较引脚号或坐标——布局本来就会动。
+
+点错了网名会直接报错，不会悄悄锁一个不存在的网络。练习板上抽出的账本存在 `examples/555_ledger.json`，同一块板核对结果为 0 条违反。
 
 ## MCP 接入
 
@@ -205,6 +216,7 @@ boardrev/
 │  ├─ mcp_server.py  MCP stdio 服务：4 个工具（已实现）
 │  ├─ cli.py         命令行入口（已实现）
 │  ├─ reader.py      已有工程 → Board：网表补拓扑，BOM 补数值（已实现）
+│  ├─ constraints.py 约束账本：电源域 / 锁定网络 / 关键接口（已实现）
 │  ├─ fixtures.py    夹具：一张改好的对照板，缺陷注入基准的对照组（已实现）
 │  ├─ revise.py      变更计划 → 编辑脚本（规划中）
 │  └─ diff.py        IR diff → 变更计划（规划中）
