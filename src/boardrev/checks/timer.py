@@ -116,11 +116,32 @@ def check_supply_grade(board: Board) -> list[Finding]:
     for ic in _timers(board):
         spec = min_supply(ic.part)
         if spec is None:
+            findings.append(
+                Finding(
+                    message=(
+                        f"{ic.ref} 的型号是 {ic.part}，后缀认不出等级，"
+                        "查不到数据手册的最低供电电压，这条判不了；"
+                        "把型号补全（如 TLC555C / TLC555I / TLC555Q）才能判"
+                    ),
+                    evidence=(f"{ic.ref}-{ic.part}",),
+                    unverifiable=True,
+                )
+            )
             continue
         minimum, grade = spec
         vdd = board.net_of(ic.ref, "VDD")
         span = board.rail_range(vdd)
         if span is None:
+            findings.append(
+                Finding(
+                    message=(
+                        f"{ic.ref} 的 VDD 接在 {vdd or '（未连接）'}，但没有该网络的电压标注，"
+                        f"无法和 {minimum:g}V 的下限比较；在 rails 文件里补 {vdd} 的范围即可判定"
+                    ),
+                    evidence=(f"{ic.ref}-VDD → {vdd}",),
+                    unverifiable=True,
+                )
+            )
             continue
         low, high = span
         if high < minimum:
@@ -158,12 +179,43 @@ def check_timing_load(board: Board) -> list[Finding]:
     for ic in _timers(board):
         timing_net = _timing_net(board, ic)
         if timing_net is None:
+            findings.append(
+                Finding(
+                    message=(
+                        f"{ic.ref} 的 TRIG/THRES 没有接到任何网络，找不到定时节点，"
+                        "这条判不了"
+                    ),
+                    evidence=(f"{ic.ref}",),
+                    unverifiable=True,
+                )
+            )
             continue
         charge = _charge_resistance(board, ic, timing_net)
         if charge is None:
+            findings.append(
+                Finding(
+                    message=(
+                        f"找不到从 {ic.ref} 的 VDD 经 DISCH 到定时节点 {timing_net} 的充电电阻，"
+                        "或电阻读不到阻值，算不出钳位点；补上 R1/R2 的阻值才能判"
+                    ),
+                    evidence=(f"定时节点 {timing_net}",),
+                    unverifiable=True,
+                )
+            )
             continue
-        span = board.rail_range(board.net_of(ic.ref, "VDD"))
+        vdd_net = board.net_of(ic.ref, "VDD")
+        span = board.rail_range(vdd_net)
         if span is None:
+            findings.append(
+                Finding(
+                    message=(
+                        f"{ic.ref} 的 VDD 接在 {vdd_net or '（未连接）'}，但没有电压标注，"
+                        f"算不出上阈值 2/3 VDD（充电电阻 {charge / 1000:.0f}kΩ 已读到）；"
+                        f"在 rails 文件里补 {vdd_net} 的范围即可判定"
+                    ),
+                    unverifiable=True,
+                )
+            )
             continue
         high = span[1]
 

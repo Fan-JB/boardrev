@@ -26,7 +26,7 @@ from typing import Any, Callable, TextIO
 from . import __version__
 from .agent import AgentError, client_from_env, plan, trace_payload
 from .assemble import BuildFailed, OfficialToolMissing, assemble
-from .checks import Severity, registered, run_all
+from .checks import Outcome, Severity, registered, run_all
 from .emit import UnsupportedBlock
 from .ir import DesignIR
 from .model import Board
@@ -83,10 +83,15 @@ def _tool_list_rules(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def _rule_status(findings: list) -> str:
-    """有错或警告算 fail；只有说明算 info；没有结论算 pass。"""
-    if any(item.severity in (Severity.ERROR, Severity.WARNING) for item in findings):
+    """三态：有实质性 fail 算 fail；只有说明算 info；判不了算 unverifiable；否则 pass。"""
+    fails = [item for item in findings if item.outcome is Outcome.FAIL]
+    if any(item.severity in (Severity.ERROR, Severity.WARNING) for item in fails):
         return "fail"
-    return "info" if findings else "pass"
+    if fails:
+        return "info"
+    if any(item.outcome is Outcome.UNVERIFIABLE for item in findings):
+        return "unverifiable"
+    return "pass"
 
 
 def _tool_check_board(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -98,7 +103,7 @@ def _tool_check_board(arguments: dict[str, Any]) -> dict[str, Any]:
         by_rule.setdefault(item.rule_id, []).append(item)
 
     rules_out = []
-    counts = {"pass": 0, "info": 0, "fail": 0}
+    counts = {"pass": 0, "info": 0, "fail": 0, "unverifiable": 0}
     for rule in registered():
         findings = by_rule.get(rule.id, [])
         status = _rule_status(findings)

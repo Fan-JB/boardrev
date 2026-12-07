@@ -102,21 +102,21 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 
 ## 项目状态
 
-确定性工具层已经跑通：需求 IR、规则自检、USB-C 块装配、官方工具对接。`agent.py` 也接上了：一句中文经一次模型调用变成 IR，解析或校验不过就带着具体错误重问一次，两次不行就报错退出，不写文件。还缺"读懂工程"（`reader.py`）与"做改版决定"（`diff.py` / `revise.py`）。
-
-模型只做翻译。它不选阻值、不算电流、不画原理图——那些由块库和规则层用确定性代码完成，所以同一句话得到同一份 IR，评委能复现。
+确定性工具层已经跑通：需求 IR、规则自检、USB-C 块装配、官方工具对接。`agent.py` 把一句中文变成 IR（模型只翻译，判错和重试由代码做）；`reader.py` 反过来把已有工程读成网表——拓扑来自官方 `netlist.js`，数值来自 BOM，电压由 rails 文件显式标注。缺证据时规则不再沉默，而是判 `UNVERIFIABLE`。还缺"做改版决定"（`diff.py` / `revise.py`）。
 
 - [x] 需求 IR 定义与校验
 - [x] 功能块接口定义
 - [x] 供电类功能块定义（USB-C、锂电充电与保护）
-- [x] 电气规则自检（10 条规则，23 个规则测试）
+- [x] 电气规则自检（10 条规则，三态判定，23 个规则测试）
 - [x] 装配：IR → `design.json` → 官方 `build.js`（已接 USB-C 块，锂电块待录入）
-- [x] 自然语言 → 需求 IR（`agent.py`）；离线假模型可跑，真实调用记录待补
-- [x] MCP stdio 服务（`mcp_server.py`）：4 个工具，13 个协议与工具测试
-- [x] 共计 53 个测试（23 个规则 + 6 个装配 + 11 个 agent + 13 个 MCP），全部通过
+- [x] 自然语言 → 需求 IR（`agent.py`）；真实调用 `attempts`=1，记录在 `docs/model-runs/`
+- [x] 读已有工程（`reader.py`）：练习板 24 器件 / 21 网络 / 78 引脚与官方网表一致
+- [x] 缺陷注入基准：14 类注入全部检出，对照组 0 误报（`docs/缺陷注入报告.md`）
+- [x] MCP stdio 服务（`mcp_server.py`）：4 个工具，14 个协议与工具测试
+- [x] 共计 75 个测试（23 规则 + 6 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准），全部通过
 - [ ] 主控与外设功能块
 - [ ] 电源树校验（电流、续航、成本）
-- [ ] 读取已有工程与增量改版
+- [ ] 增量改版（`diff.py` / `revise.py`）
 - [ ] 三个测试案例跑通
 - [ ] 多模型兼容验证
 
@@ -136,11 +136,28 @@ python -m boardrev.cli plan --request "做一块 USB-C 供电的温湿度小屏"
 :: 4. 装配成工程
 python -m boardrev.cli build --ir ir.json --out build
 
-:: 5. 跑测试（不需要网络，也不需要 key）
+:: 5. 读一块已有工程，并用同一套规则自检
+python -m boardrev.cli read --project "D:\EDA project\555_breathing_led" --rails examples\555_rails.json --out board.json --check
+
+:: 6. 跑测试（不需要网络，也不需要 key）
 python -m unittest discover -s tests
 ```
 
-产物是 `build/design.json`（电路定义）和 `build/boardrev/boardrev.eprj3`（工程，可用 easyeda-viewer 或客户端打开）。完整步骤见 `docs/复现说明.md`。
+产物是 `build/design.json`（电路定义）和 `build/boardrev/boardrev.eprj3`（工程，可用 easyeda-viewer 或客户端打开）；`read` 的产物是 `board.json`，同一份网表可以再交给规则层或别的工具。完整步骤见 `docs/复现说明.md`。
+
+## 三态报告
+
+规则不再只有"报错"和"沉默"两种状态，而是三态：
+
+- **不通过**：检出问题，带证据与出处；
+- **无法判定**：对象在，但缺判据（没标电压、BOM 没填阻值），报告里写清缺什么、补哪里能判；
+- **通过**：判过了，没发现问题。
+
+第三态是为了防一个很实际的坑：规则因为缺数据而沉默时，用户会以为"查过了没问题"。现在它会明说"判不了"，并且不会从网名去猜电压。
+
+## 缺陷注入基准
+
+`python scripts/bench.py` 拿一张改好的对照板，每次只破坏一处，跑全部规则：11 类真实缺陷是否检出、3 类证据缺失是否报"判不了"、有没有牵连别的规则误报。当前结果：**14 类全部命中，对照组 0 误报**，报告在 `docs/缺陷注入报告.md`，由脚本生成，可重复运行。
 
 ## MCP 接入
 
@@ -161,7 +178,7 @@ python -m unittest discover -s tests
 }
 ```
 
-四个工具：`list_rules` 列出规则与出处；`check_board` 对网表逐规则给出 `pass` / `info` / `fail`；`build_ir` 把 IR 装配成工程；`plan_request` 把中文需求变成 IR。也可以直接 `boardrev mcp` 启动。
+四个工具：`list_rules` 列出规则与出处；`check_board` 对网表逐规则给出 `pass` / `info` / `fail` / `unverifiable`；`build_ir` 把 IR 装配成工程；`plan_request` 把中文需求变成 IR。也可以直接 `boardrev mcp` 启动。
 
 `check_board` 的网表格式：
 
@@ -187,13 +204,14 @@ boardrev/
 │  ├─ assemble.py    调官方 build.js、收检查报告（已实现）
 │  ├─ mcp_server.py  MCP stdio 服务：4 个工具（已实现）
 │  ├─ cli.py         命令行入口（已实现）
-│  ├─ reader.py      已有工程 → Board（规划中）
+│  ├─ reader.py      已有工程 → Board：网表补拓扑，BOM 补数值（已实现）
+│  ├─ fixtures.py    夹具：一张改好的对照板，缺陷注入基准的对照组（已实现）
 │  ├─ revise.py      变更计划 → 编辑脚本（规划中）
 │  └─ diff.py        IR diff → 变更计划（规划中）
-├─ examples/         可直接跑的 IR 示例
-├─ scripts/          fetch-official.cmd：拉取官方 eprj3-skill
+├─ examples/         可直接跑的 IR 示例 + rails 电压标注示例
+├─ scripts/          fetch-official.cmd 拉官方工具；bench.py 缺陷注入基准
 ├─ tests/cases/      三个测试案例的输入与预期输出
-└─ docs/             目标验收表、开发日志、复现说明、model-runs（真实模型调用记录）
+└─ docs/             目标验收表、开发日志、复现说明、缺陷注入报告、model-runs（真实模型调用记录）
 ```
 
 ## 环境要求

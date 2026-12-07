@@ -49,7 +49,32 @@ def check_ceramic_dc_bias(board: Board) -> list[Finding]:
             if not capacitor.is_capacitor:
                 continue
             microfarads = parse_capacitance(capacitor.value)
-            if microfarads is None or microfarads < TIMING_CAP_MIN_UF:
+            if microfarads is None:
+                findings.append(
+                    Finding(
+                        message=(
+                            f"{ref} 接在定时节点 {net} 上，但读不到容值"
+                            f"（{capacitor.value or '空'}），判断不了偏压降容的影响；"
+                            "BOM 里补上容值才能判"
+                        ),
+                        evidence=(f"{ref}",),
+                        unverifiable=True,
+                    )
+                )
+                continue
+            if microfarads < TIMING_CAP_MIN_UF:
+                continue
+            if not capacitor.package.strip():
+                findings.append(
+                    Finding(
+                        message=(
+                            f"{ref}（{capacitor.value}）接在定时节点 {net} 上，"
+                            "但没有封装信息，判断不了是不是片式陶瓷；补封装才能判"
+                        ),
+                        evidence=(f"{ref}",),
+                        unverifiable=True,
+                    )
+                )
                 continue
             if not is_ceramic_package(capacitor.package):
                 continue

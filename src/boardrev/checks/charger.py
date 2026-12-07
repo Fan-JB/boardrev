@@ -79,6 +79,16 @@ def check_prog_current(board: Board) -> list[Finding]:
         for ref in sorted(resistors):
             ohm = parse_resistance(board.components[ref].value)
             if ohm is None or ohm <= 0:
+                findings.append(
+                    Finding(
+                        message=(
+                            f"{ref} 的阻值写作 {board.components[ref].value!r}，解析不了，"
+                            "算不出充电电流；改成 2.4kΩ 这样的写法才能判"
+                        ),
+                        evidence=_members(board, prog_net),
+                        unverifiable=True,
+                    )
+                )
                 continue
             current_ma = 1.2 / (ohm / 1000.0) * 1000.0
             findings.append(

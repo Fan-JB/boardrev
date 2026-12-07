@@ -11,9 +11,11 @@
 
 from .base import (
     Finding,
+    Outcome,
     Result,
     Rule,
     Severity,
+    count_outcomes,
     format_report,
     registered,
     run_all,
@@ -23,9 +25,11 @@ from . import charger, passive, power, timer  # noqa: F401  导入即注册
 
 __all__ = [
     "Finding",
+    "Outcome",
     "Result",
     "Rule",
     "Severity",
+    "count_outcomes",
     "format_report",
     "registered",
     "run_all",

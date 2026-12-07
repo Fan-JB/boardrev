@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from boardrev.assemble import OfficialToolMissing, find_tool  # noqa: E402
-from boardrev.checks import run_all  # noqa: E402
+from boardrev.checks import Outcome, run_all  # noqa: E402
 from boardrev.model import Board, Component  # noqa: E402
 from boardrev.reader import (  # noqa: E402
     ReadError,
@@ -157,7 +157,11 @@ class PracticeBoardTest(unittest.TestCase):
         self.assertEqual(self.report.warnings, [])
 
     def test_rules_agree_with_hand_built_board(self) -> None:
-        found = {(item.severity.value, item.rule_id) for item in run_all(self.report.board)}
+        found = {
+            (item.severity.value, item.rule_id)
+            for item in run_all(self.report.board)
+            if item.outcome is not Outcome.PASS
+        }
         self.assertEqual(
             found,
             {

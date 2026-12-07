@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from boardrev.checks import Severity, run_all  # noqa: E402
+from boardrev.checks import Outcome, Severity, count_outcomes, run_all  # noqa: E402
 from boardrev.checks.charger import check_prog_current, check_temp_grounded  # noqa: E402
 from boardrev.checks.passive import check_ceramic_dc_bias  # noqa: E402
 from boardrev.checks.power import (  # noqa: E402
@@ -122,7 +122,12 @@ def build_practice_board() -> Board:
 
 
 def rule_results(board: Board, rule_) -> list:
-    return [item for item in run_all(board) if item.rule_id == rule_.id]
+    """只取这条规则的判定（不通过 / 判不了）。PASS 不是结论，不算进来。"""
+    return [
+        item
+        for item in run_all(board)
+        if item.rule_id == rule_.id and item.outcome is not Outcome.PASS
+    ]
 
 
 class BaselineTest(unittest.TestCase):
@@ -161,11 +166,20 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(rule_results(self.board, check_protection_chain), [])
 
     def test_full_run_has_no_unexpected_errors(self) -> None:
-        errors = [r for r in run_all(self.board) if r.severity is Severity.ERROR]
+        errors = [
+            r
+            for r in run_all(self.board)
+            if r.outcome is Outcome.FAIL and r.severity is Severity.ERROR
+        ]
         self.assertEqual(
             {r.rule_id for r in errors},
             {"power.vdd_rc", "timer.supply_grade", "timer.timing_load"},
         )
+
+    def test_three_state_counts_on_practice_board(self) -> None:
+        """练习板：8 条判定、2 条规则通过、0 条判不了。"""
+        counts = count_outcomes(run_all(self.board))
+        self.assertEqual(counts, {"pass": 2, "fail": 8, "unverifiable": 0})
 
 
 class RegressionTest(unittest.TestCase):
@@ -250,12 +264,15 @@ class TimerTest(unittest.TestCase):
         board.connect("GND", "C5", "2")
         self.assertEqual(rule_results(board, check_vdd_decoupling), [])
 
-    def test_without_rail_annotation_rules_stay_silent(self) -> None:
-        """电压不在网表里：没标注时规则不判，也不从网名猜。"""
+    def test_without_rail_annotation_rules_report_unverifiable(self) -> None:
+        """电压不在网表里：没标注就说"判不了"，不猜，也不装成通过。"""
         board = build_practice_board()
         board.voltages.clear()
-        self.assertEqual(rule_results(board, check_supply_grade), [])
-        self.assertEqual(rule_results(board, check_timing_load), [])
+        for rule_ in (check_supply_grade, check_timing_load):
+            results = rule_results(board, rule_)
+            self.assertEqual(len(results), 1, rule_.id)
+            self.assertIs(results[0].outcome, Outcome.UNVERIFIABLE)
+            self.assertIn("电压标注", results[0].message)
 
     def test_cs_direct_to_ground_is_reported(self) -> None:
         board = build_practice_board()
