@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -371,6 +371,8 @@ def diff(before: DesignIR, after: DesignIR) -> ChangePlan:
             kept_parts.extend(block.parts)
             recheck_nets.update(block.shared_nets)
 
+    fields = _fields(before, after)
+
     notes: list[str] = []
     if added or removed:
         notes.append(
@@ -382,7 +384,7 @@ def diff(before: DesignIR, after: DesignIR) -> ChangePlan:
             f"保留块的 {'、'.join(sorted(recheck_nets))} 与变更块相连，"
             "引脚集合会变，必须复核后才能算「没改坏」。"
         )
-    if any(change.field.startswith("peripherals.") for change in _fields(before, after)):
+    if any(change.field.startswith("peripherals.") for change in fields):
         notes.append("外设变化不是窄版改版能处理的，需要先补对应块。")
     if not (added or removed):
         notes.append("两种供电方式的块集合相同，本次只比较字段与参数。")
@@ -392,7 +394,7 @@ def diff(before: DesignIR, after: DesignIR) -> ChangePlan:
         before_intent=before.intent,
         after_intent=after.intent,
         blocks=tuple(blocks),
-        fields=tuple(_fields(before, after)),
+        fields=tuple(fields),
         kept_parts=tuple(sorted(kept_parts)),
         added_parts=tuple(sorted(added_parts)),
         removed_parts=tuple(sorted(removed_parts)),
