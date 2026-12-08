@@ -82,6 +82,7 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
     build.add_argument("--name", default="boardrev", help="工程名")
     build.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
     build.add_argument("--design-only", action="store_true", help="只写 design.json，不构建")
+    build.add_argument("--force", action="store_true", help="同名工程已存在时覆盖")
 
     sub.add_parser("mcp", help="以 MCP stdio 服务运行，供 Claude Code / Cursor 等宿主调用")
 
@@ -127,6 +128,15 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
     revise_cmd.add_argument("--name", default="boardrev", help="工程名")
     revise_cmd.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
     revise_cmd.add_argument("--design-only", action="store_true", help="只写 design.json，不构建")
+    revise_cmd.add_argument("--rails", help="电压标注 JSON，两块板共用；给了才做账本核对")
+    revise_cmd.add_argument("--lock", help="锁定网络，逗号分隔，如 CC1,CC2")
+    revise_cmd.add_argument(
+        "--interface",
+        action="append",
+        default=[],
+        metavar="名字=网络,网络",
+        help="关键接口，如 usb=CC1,CC2；可重复",
+    )
 
     args = parser.parse_args(argv)
 
@@ -148,6 +158,14 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
         return 0
 
     if args.command == "revise":
+        reproduce = (
+            f"python -m boardrev.cli revise --before {args.before} --after {args.after} "
+            f"--out {args.out} --name {args.name}"
+            + (f" --rails {args.rails}" if args.rails else "")
+            + (f' --lock "{args.lock}"' if args.lock else "")
+            + "".join(f' --interface "{item}"' for item in args.interface)
+            + (" --design-only" if args.design_only else "")
+        )
         try:
             result: ReviseResult = revise_files(
                 args.before,
@@ -156,18 +174,37 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
                 name=args.name,
                 tool=args.tool,
                 do_build=not args.design_only,
+                rails=args.rails,
+                lock=_split_networks(args.lock),
+                interfaces=_parse_interfaces(args.interface),
+                reproduce=reproduce,
             )
-        except (DiffError, UnsupportedChange, OfficialToolMissing, BuildFailed, ValueError) as error:
+        except (
+            DiffError,
+            UnsupportedChange,
+            OfficialToolMissing,
+            BuildFailed,
+            ReadError,
+            ValueError,
+        ) as error:
             print(f"失败：{error}", file=sys.stderr)
             return 1
         print(result.plan.summary())
         print(result.nets.summary())
+        if result.check:
+            print(result.check.summary())
+            for item in result.check.violations:
+                print(f"[{item.kind}] {item.target}：{item.message}")
         print(f"design: {result.design_path}")
         if result.project:
             print(f"project: {result.project}")
             print(result.build_summary)
         print(f"plan: {result.plan_path}")
+        if result.ledger_path:
+            print(f"ledger: {result.ledger_path}")
         print(f"report: {result.report_path}")
+        if result.check and result.check.violations:
+            return 1
         return 0
 
     if args.command in ("ledger-build", "ledger-check"):
@@ -254,6 +291,7 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
                 name=args.name,
                 tool=args.tool,
                 do_build=not args.design_only,
+                force=args.force,
             )
         except (OfficialToolMissing, BuildFailed, UnsupportedBlock, ValueError) as error:
             print(f"失败：{error}", file=sys.stderr)

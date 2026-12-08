@@ -1,16 +1,18 @@
 """改版窄版：只改电源段。
 
-输入两份 IR（改版前 / 改版后），输出三样东西：
+输入两份 IR（改版前 / 改版后），输出四样东西：
 
 1. 改版后的新工程：IR → `design.json` → 官方 `build.js`；
 2. design 级网表对比：哪些网络新增、消失、引脚集合变了；
-3. 变更报告 Markdown：改了什么、影响哪些块、哪些项**没有**验证。
+3. 约束账本核对：改版前从工程抽出账本，改版后的工程逐条核对；
+4. 变更报告 Markdown：改了什么、影响哪些块、哪些项**没有**验证。
 
 边界写在代码里，宁可不做也不假装做到：
 
 - 外设变化直接拒绝——块库只有电源块，改外设意味着凭空造电路；
 - 不做 in-place 修改：生成的是一个新工程，不承诺保留原 PCB 铜皮与坐标；
-- 约束账本的逐条核对排在案例二收尾（第 5 周），这里只在报告里点名。
+- 账本只核对调用方点名的网络，没点名的不在范围内——"没锁"不等于"没改"，
+  这条会写进报告，别让读者误以为整张板都核过。
 
 报告不写时间戳，同一对输入重跑逐字节一致——案例要"同一输入结果一致"。
 """
@@ -23,9 +25,13 @@ from pathlib import Path
 from typing import Any
 
 from .assemble import assemble
+from .constraints import Ledger, Violation
+from .constraints import build as build_ledger
+from .constraints import check as check_ledger
 from .diff import ChangePlan, diff, load
 from .emit import emit
 from .ir import DesignIR
+from .reader import read_project
 
 Pin = tuple[str, str]
 
@@ -70,6 +76,34 @@ class NetDiff:
         )
 
 
+@dataclass(frozen=True)
+class LedgerCheck:
+    """改版前后的一次账本核对。
+
+    `ledger` 从改版前的工程读出，`violations` 是拿改版后的工程逐条核对的结果；
+    `kept_refs` / `lost_refs` 是工程级（不是设计层）的位号去留，用来算保留率。
+    """
+
+    ledger: Ledger
+    violations: tuple[Violation, ...]
+    kept_refs: tuple[str, ...]
+    lost_refs: tuple[str, ...]
+
+    @property
+    def ratio(self) -> float:
+        total = len(self.kept_refs) + len(self.lost_refs)
+        if total == 0:
+            return 1.0
+        return len(self.kept_refs) / total
+
+    def summary(self) -> str:
+        return (
+            f"约束核对：电源域 {len(self.ledger.rails)} 个、"
+            f"锁定网络 {len(self.ledger.locked)} 个、接口 {len(self.ledger.interfaces)} 个；"
+            f"违反 {len(self.violations)} 条；工程级位号保留率 {self.ratio:.0%}"
+        )
+
+
 @dataclass
 class ReviseResult:
     plan: ChangePlan
@@ -79,6 +113,8 @@ class ReviseResult:
     report_path: Path | None
     project: str | None = None
     build_summary: str = ""
+    check: LedgerCheck | None = None
+    ledger_path: Path | None = None
 
 
 def design_nets(design: dict[str, Any]) -> dict[str, frozenset[Pin]]:
@@ -133,6 +169,8 @@ def _report(
     before_ir: DesignIR,
     after_ir: DesignIR,
     build_summary: str,
+    check: LedgerCheck | None = None,
+    ledger_requested: bool = False,
     reproduce: str | None = None,
 ) -> str:
     lines: list[str] = []
@@ -142,10 +180,15 @@ def _report(
     lines.append("")
     added = "、".join(plan.added_blocks) or "无"
     removed = "、".join(plan.removed_blocks) or "无"
+    verdict = (
+        f"约束账本违反 {len(check.violations)} 条"
+        if check is not None
+        else "本次未核对约束账本"
+    )
     lines.append(
         f"改版由「{before_ir.power.source.value}」变为「{after_ir.power.source.value}」；"
         f"新增块 {added}、删除块 {removed}；"
-        f"位号保留率 {plan.kept_part_ratio:.0%}。"
+        f"位号保留率 {plan.kept_part_ratio:.0%}；{verdict}。"
     )
     lines.append("")
     lines.append("## 变更明细")
@@ -214,6 +257,57 @@ def _report(
     )
     lines.append("")
 
+    lines.append("## 约束账本")
+    lines.append("")
+    if check is None:
+        if ledger_requested:
+            lines.append(
+                "指定了账本参数，但本次是 `--design-only`，没有构建工程，所以**没有核对**。"
+            )
+        else:
+            lines.append(
+                "本次没有核对账本（没给 `--rails` / `--lock` / `--interface`），"
+                "改版前后只比了设计层网表。**这不是「核对通过」，只是没核对。**"
+            )
+    else:
+        ledger = check.ledger
+        lines.append(
+            "改版前从工程抽出账本（`constraints.build`），改版后拿新工程逐条核对"
+            "（`constraints.check`）；账本存成 `ledger.json`，可以复查。"
+        )
+        lines.append("")
+        if ledger.rails:
+            detail = "、".join(
+                f"{net}（{low:g}~{high:g}V，{len(ledger.rail_members.get(net, ()))} 个器件）"
+                for net, (low, high) in sorted(ledger.rails.items())
+            )
+            lines.append(f"- 电源域 {len(ledger.rails)} 个：{detail}")
+        if ledger.locked:
+            lines.append(
+                f"- 锁定网络 {len(ledger.locked)} 个：{'、'.join(sorted(ledger.locked))}"
+                "（引脚集合必须一模一样）"
+            )
+        if ledger.interfaces:
+            detail = "；".join(
+                f"{iface} = {'、'.join(sorted(nets))}"
+                for iface, nets in sorted(ledger.interfaces.items())
+            )
+            lines.append(f"- 关键接口 {len(ledger.interfaces)} 个：{detail}")
+        lines.append(f"- 核对结果：**{len(check.violations)} 条违反**")
+        for item in check.violations:
+            lines.append(f"  - `[{item.kind}]` {item.target}：{item.message}")
+        lines.append("")
+        total = len(check.kept_refs) + len(check.lost_refs)
+        lines.append(
+            f"工程级位号保留率：{len(check.kept_refs)} / {total} = {check.ratio:.0%}"
+            + (
+                f"（丢失：{'、'.join(check.lost_refs)}）"
+                if check.lost_refs
+                else "（丢失：无）"
+            )
+        )
+    lines.append("")
+
     lines.append("## 验证结果")
     lines.append("")
     if build_summary:
@@ -223,11 +317,31 @@ def _report(
     lines.append("")
     lines.append("**没有验证的项**（如实列出，不藏）：")
     lines.append("")
-    lines.append("1. 没有对新板抽约束账本逐条核对——账本要读工程，接入排在案例二收尾（第 5 周）。")
-    lines.append("2. 原工程的 PCB 铜皮、坐标、器件封装没有保留，这是新工程不是 in-place 修改。")
-    lines.append("3. 电池容量与续航只做记录，没有参与选型计算。")
+    items: list[str] = []
+    if check is None:
+        items.append(
+            "指定了账本参数但没有核对（`--design-only`），改版前后只比了设计层网表。"
+            if ledger_requested
+            else "没有核对约束账本：改版前后只比了设计层网表。"
+        )
+    items.append("原工程的 PCB 铜皮、坐标、器件封装没有保留，这是新工程不是 in-place 修改。")
+    items.append("电池容量与续航只做记录，没有参与选型计算。")
+    if check is not None:
+        scope: list[str] = []
+        if check.ledger.rails:
+            scope.append("电源域 " + "、".join(sorted(check.ledger.rails)))
+        if check.ledger.locked:
+            scope.append("锁定网络 " + "、".join(sorted(check.ledger.locked)))
+        if check.ledger.interfaces:
+            scope.append("接口 " + "、".join(sorted(check.ledger.interfaces)))
+        items.append(
+            "账本只核对了点名的 " + "、".join(scope)
+            + "；未点名的网络不在范围内——没锁不等于没改。"
+        )
     if plan.fields and any(change.field.startswith("peripherals.") for change in plan.fields):
-        lines.append("4. 外设变化被拒绝执行，报告里的块级影响面不包含外设。")
+        items.append("外设变化被拒绝执行，报告里的块级影响面不包含外设。")
+    for index, text in enumerate(items, 1):
+        lines.append(f"{index}. {text}")
     lines.append("")
     lines.append("## 复现")
     lines.append("")
@@ -262,9 +376,18 @@ def revise(
     name: str = "boardrev",
     tool: str | Path | None = None,
     do_build: bool = True,
+    rails: str | Path | dict[str, tuple[float, float]] | None = None,
+    lock: tuple[str, ...] = (),
+    interfaces: dict[str, tuple[str, ...]] | None = None,
     reproduce: str | None = None,
 ) -> ReviseResult:
-    """窄版改版：只改电源段，生成改版后的新工程与变更报告。"""
+    """窄版改版：只改电源段，生成改版后的新工程与变更报告。
+
+    给了 `rails` / `lock` / `interfaces` 中的任意一项时，会把改版前、改版后
+    两个工程都读成 `Board`，抽账本、逐条核对，并把结果写进报告与 `ledger.json`。
+    读工程走官方 `netlist.js`，不是拿 `design.json` 自己算——账本要证明的是
+    "落盘后的工程没改坏"。
+    """
     plan = diff(before, after)
 
     if any(change.field.startswith("peripherals.") for change in plan.fields):
@@ -277,10 +400,35 @@ def revise(
     out.mkdir(parents=True, exist_ok=True)
 
     before_design = emit(before, name=name)
-    result = assemble(after, out, name=name, tool=tool, do_build=do_build)
+    # force：改版要能重跑，重跑就得覆盖已有的同名工程（输出目录归本次运行所有）
+    result = assemble(after, out, name=name, tool=tool, do_build=do_build, force=True)
     after_design = json.loads(result["design"].read_text(encoding="utf-8"))
 
     nets = compare_nets(before_design, after_design)
+
+    check: LedgerCheck | None = None
+    ledger_path: Path | None = None
+    ledger_requested = rails is not None or bool(lock) or bool(interfaces)
+    if do_build and ledger_requested:
+        before_result = assemble(before, out / "before", name=name, tool=tool, force=True)
+        board_before = read_project(before_result["project"], rails=rails, tool=tool).board
+        board_after = read_project(result["project"], rails=rails, tool=tool).board
+        try:
+            ledger = build_ledger(board_before, locked=lock, interfaces=interfaces)
+        except KeyError as error:
+            raise UnsupportedChange(f"账本点名了板上没有的网络：{error.args[0]}") from error
+
+        violations = tuple(check_ledger(ledger, board_after))
+        ledger_path = out / "ledger.json"
+        ledger.save(ledger_path)
+        kept = set(board_before.components) & set(board_after.components)
+        lost = set(board_before.components) - set(board_after.components)
+        check = LedgerCheck(
+            ledger=ledger,
+            violations=violations,
+            kept_refs=tuple(sorted(kept)),
+            lost_refs=tuple(sorted(lost)),
+        )
 
     plan_path = out / "change-plan.json"
     plan_path.write_text(plan.to_json() + "\n", encoding="utf-8")
@@ -294,6 +442,8 @@ def revise(
             before_ir=before,
             after_ir=after,
             build_summary=result["summary"],
+            check=check,
+            ledger_requested=ledger_requested,
             reproduce=reproduce,
         ),
         encoding="utf-8",
@@ -307,6 +457,8 @@ def revise(
         report_path=report_path,
         project=result["project"],
         build_summary=result["summary"],
+        check=check,
+        ledger_path=ledger_path,
     )
 
 

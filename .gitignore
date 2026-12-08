@@ -25,3 +25,8 @@ vendor/
 # 环境变量与密钥
 .env
 .env.*
+
+# 案例产物里的生成工程：每次重建 UUID/时间戳都会变，入库只会制造噪音；
+# 文本证据（change-plan / 变更报告 / ledger / design.json）入库，可逐字节比对。
+tests/cases/*/actual/*/
+tests/cases/*/actual/build.json

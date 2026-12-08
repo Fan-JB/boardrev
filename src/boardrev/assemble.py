@@ -81,6 +81,7 @@ def build(
     tool: str | Path | None = None,
     report_path: str | Path | None = None,
     timeout: int = 180,
+    force: bool = False,
 ) -> dict[str, Any]:
     """完整构建：写工程 + 五道门 + 报告。返回解析后的 build.json。"""
     tool_path = find_tool(tool)
@@ -97,6 +98,9 @@ def build(
         "--report",
         str(report),
     ]
+    if force:
+        # build.js 默认拒绝写非空目录；改版要能重跑，重跑就得覆盖
+        args.append("--force")
     proc = _run(tool_path, args, timeout=timeout)
     if proc.returncode != 0:
         raise BuildFailed((proc.stderr or proc.stdout).strip())
@@ -131,6 +135,7 @@ def assemble(
     name: str = "boardrev",
     tool: str | Path | None = None,
     do_build: bool = True,
+    force: bool = False,
 ) -> dict[str, Any]:
     """IR → design.json → 官方构建。返回 {design, project, report, summary}。"""
     out = Path(out_dir)
@@ -142,7 +147,9 @@ def assemble(
         return result
 
     project = out / name
-    report = build(design_path, project, tool=tool, report_path=out / "build.json")
+    report = build(
+        design_path, project, tool=tool, report_path=out / "build.json", force=force
+    )
     result["project"] = project
     result["report"] = report
     result["summary"] = summarize(report)

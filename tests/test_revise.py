@@ -111,7 +111,7 @@ class ReviseTest(unittest.TestCase):
             text = result.report_path.read_text(encoding="utf-8")
             self.assertIn("位号保留率 100%", text)
             self.assertIn("没有验证的项", text)
-            self.assertIn("没有对新板抽约束账本逐条核对", text)
+            self.assertIn("本次没有核对账本", text)
             self.assertIn("C2-2", text)          # GND 上新增的引脚写进了网表差异
             self.assertIn("未构建", text)          # design-only 要如实说
 
@@ -156,6 +156,10 @@ class ReviseBuildTest(unittest.TestCase):
         except OfficialToolMissing:
             self.skipTest("未找到官方 easyeda-eprj3-skill，跳过改版构建测试")
 
+    RAILS = {"VBUS": (4.5, 5.5), "GND": (0.0, 0.0)}
+    LOCK = ("CC1", "CC2")
+    IFACES = {"usb": ("CC1", "CC2")}
+
     def test_revise_build_passes_all_gates(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             result = revise(usb_ir(), both_ir(), tmp, tool=self.tool)
@@ -167,6 +171,62 @@ class ReviseBuildTest(unittest.TestCase):
             text = result.report_path.read_text(encoding="utf-8")
             self.assertIn("官方构建：", text)
             self.assertIn("score 100", text)
+
+    def test_ledger_check_passes_on_revise(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = revise(
+                usb_ir(),
+                both_ir(),
+                tmp,
+                tool=self.tool,
+                rails=self.RAILS,
+                lock=self.LOCK,
+                interfaces=self.IFACES,
+            )
+            self.assertIsNotNone(result.check)
+            check = result.check
+            assert check is not None  # 给类型检查看
+            self.assertEqual(check.violations, ())
+            self.assertEqual(check.lost_refs, ())
+            self.assertAlmostEqual(check.ratio, 1.0)
+            self.assertTrue((Path(result.ledger_path or "")).is_file())
+            text = result.report_path.read_text(encoding="utf-8")
+            self.assertIn("核对结果：**0 条违反**", text)
+            self.assertIn("工程级位号保留率：4 / 4 = 100%", text)
+            self.assertIn("没锁不等于没改", text)
+
+    def test_ledger_check_catches_dropped_cc_nets(self) -> None:
+        """反例：把 USB-C 整个删掉，CC1/CC2 的锁定与接口核对必须报出来。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            result = revise(
+                usb_ir(),
+                liion_ir(),
+                tmp,
+                tool=self.tool,
+                rails=self.RAILS,
+                lock=self.LOCK,
+                interfaces=self.IFACES,
+            )
+            check = result.check
+            assert check is not None
+            self.assertGreater(len(check.violations), 0)
+            kinds = {item.kind for item in check.violations}
+            self.assertIn("locked", kinds)
+            self.assertIn("interface", kinds)
+            self.assertIn("CC1", {item.target for item in check.violations})
+            text = result.report_path.read_text(encoding="utf-8")
+            self.assertIn(f"核对结果：**{len(check.violations)} 条违反**", text)
+
+    def test_unknown_locked_net_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(UnsupportedChange):
+                revise(
+                    usb_ir(),
+                    both_ir(),
+                    tmp,
+                    tool=self.tool,
+                    lock=("NOPE",),
+                )
 
 
 if __name__ == "__main__":
