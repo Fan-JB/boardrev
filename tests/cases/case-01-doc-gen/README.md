@@ -8,6 +8,19 @@
 
 `D:\EDA project\555_breathing_led`（本项目自建的练习板，含 Type-C 充电、锂电保护、555 呼吸灯三部分。2026-12-06 从 `C:\Users\31976\Documents\LCEDA-Pro\projects` 迁到 D 盘，第一版运行时仍在 C 盘）
 
+工程本体已随仓库放在 `input/555_breathing_led/`（2026-12-08 加入，去掉 `exports/` 下的 png 与 xlsx，约 1MB），评委不必找原作者要工程就能复现"读工程 + 跑规则"这一段。
+
+## 离线复现
+
+模型写说明书那一步需要 key，不在复跑范围内；可复现的是它依赖的确定性链路：
+
+```bat
+python -m boardrev.cli read --project tests\cases\case-01-doc-gen\input\555_breathing_led --rails examples\555_rails.json --out tests\cases\case-01-doc-gen\actual\board.json
+python -m boardrev.cli check --board tests\cases\case-01-doc-gen\actual\board.json --out tests\cases\case-01-doc-gen\actual\report.md
+```
+
+把 `actual/board.json`、`actual/report.md` 与 `expected/` 下同名文件比对，应当逐字节一致。`board.json` 是 24 器件 / 21 网络 / 78 已连接 / 9 未连接；`report.md` 是不通过 8、无法判定 0、通过 2。`scripts\reproduce.py` 的第一个案例就是这两条（写到临时目录再比对，不会覆盖基线）。
+
 ## 预期输出
 
 `actual/说明书.md`，必须包含四节：

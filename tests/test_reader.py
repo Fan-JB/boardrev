@@ -2,7 +2,8 @@
 
 两段：一段不依赖外部文件，测 BOM 解析、引脚标签、序列化往返；另一段要
 官方工具和练习板工程都在场，测真实工程的计数与规则结果，缺一样就跳过。
-练习板路径可用环境变量 BOARDREV_PRACTICE_PROJECT 覆盖。
+练习板默认用仓库自带的副本（案例一的 input），可用环境变量
+BOARDREV_PRACTICE_PROJECT 指向自己机器上的原工程。
 """
 
 from __future__ import annotations
@@ -28,7 +29,17 @@ from boardrev.reader import (  # noqa: E402
 )
 
 PRACTICE = Path(
-    os.environ.get("BOARDREV_PRACTICE_PROJECT", r"D:\EDA project\555_breathing_led")
+    os.environ.get(
+        "BOARDREV_PRACTICE_PROJECT",
+        str(
+            Path(__file__).resolve().parents[1]
+            / "tests"
+            / "cases"
+            / "case-01-doc-gen"
+            / "input"
+            / "555_breathing_led"
+        ),
+    )
 )
 RAILS = Path(__file__).resolve().parents[1] / "examples" / "555_rails.json"
 

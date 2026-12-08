@@ -95,15 +95,15 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 
 | 案例 | 输入 | 预期输出 | 判定标准 |
 |---|---|---|---|
-| 一 · 文档生成 | 一个无文档的开源工程 | 中文设计说明书 | 模块、电源、接口、风险四节齐全 |
+| 一 · 文档生成 | 555 呼吸灯练习板（工程已随仓库提供） | 中文设计说明书 | 模块、电源、接口、风险四节齐全 |
 | 二 · 电源改版 | USB-C 供电池 + "加锂电，待机 7 天" | 变更计划 + 改版工程 + 变更报告 + 账本核对 | 新增充电与保护块；位号保留率 ≥ 90%；四道门 0 错；账本 0 违反 |
-| 三 · 缺陷检出 | 故意缺 CC 电阻、缺锂电保护的工程 | 缺陷清单 + 定位 | 五类缺陷全部报出，误报 ≤ 1 |
+| 三 · 缺陷检出 | 注入五类缺陷的坏板网表（随仓库提供） | 缺陷清单 + 定位 | 五类缺陷全部报出，每条带证据与出处，误报 0 |
 
-案例一已在 555 呼吸灯练习板上跑过两版，产物与评审记录在 `tests/cases/case-01-doc-gen/`。案例二已跑通窄版（只改电源段），输入、命令、预期输出在 `tests/cases/case-02-power-revise/`，影响面的算法见 `docs/影响面计算.md`。案例三还没设计，输入板会取自与练习板不同的工程，用来证明同一套能力可迁移。
+案例一在 555 呼吸灯练习板上跑过两版，说明书与评审记录在 `tests/cases/case-01-doc-gen/`；工程本体也放进该目录的 `input/`，所以"读工程 + 跑规则"这一段评委可以自己复现（模型写说明书那一步不重跑）。案例二在 `tests/cases/case-02-power-revise/`，影响面算法见 `docs/影响面计算.md`。案例三在 `tests/cases/case-03-defect-detection/`，输入由 `scripts/make_case03.py` 从修正版夹具注入生成，五类缺陷同时存在、互不牵连。
 
 ## 项目状态
 
-确定性工具层已经跑通：需求 IR、规则自检、USB-C 与锂电块装配、官方工具对接、读已有工程、约束账本、缺陷注入基准，以及**窄版改版**——两份 IR 的差异先算影响面，再生成改版后的新工程与变更报告，最后拿改版前的账本逐条核对（`diff.py` / `revise.py`，见案例二）。`agent.py` 把一句中文变成 IR（模型只翻译，判错和重试由代码做）；`reader.py` 反过来把已有工程读成网表——拓扑来自官方 `netlist.js`，数值来自 BOM，电压由 rails 文件显式标注。缺证据时规则不再沉默，而是判 `UNVERIFIABLE`。还缺 in-place 改版（保留原铜皮要客户端 API）与案例三。
+确定性工具层已经跑通：需求 IR、规则自检、USB-C 与锂电块装配、官方工具对接、读已有工程、约束账本、缺陷注入基准、三个可运行案例，以及**窄版改版**——两份 IR 的差异先算影响面，再生成改版后的新工程与变更报告，最后拿改版前的账本逐条核对（`diff.py` / `revise.py`，见案例二）。`agent.py` 把一句中文变成 IR（模型只翻译，判错和重试由代码做）；`reader.py` 反过来把已有工程读成网表——拓扑来自官方 `netlist.js`，数值来自 BOM，电压由 rails 文件显式标注。缺证据时规则不再沉默，而是判 `UNVERIFIABLE`。还缺 in-place 改版（保留原铜皮要客户端 API）与演示视频。
 
 - [x] 需求 IR 定义与校验
 - [x] 功能块接口定义
@@ -117,11 +117,11 @@ BoardRev 面向**供电与定时类的中小规模单板**：USB-C 受电、锂�
 - [x] MCP stdio 服务（`mcp_server.py`）：4 个工具，14 个协议与工具测试
 - [x] 变更计划（`diff.py`）：两份 IR 的差异 → 块级增删 + 共享网络影响面 + 位号保留率
 - [x] 窄版改版（`revise.py`）：只改电源段，产出改版工程 + 网表差异 + 变更报告 + 账本核对（案例二，0 违反）
-- [x] 共计 114 个测试（23 规则 + 10 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准 + 14 约束 + 9 变更计划 + 12 改版），全部通过
+- [x] 三个可运行案例：读懂、改版、缺陷检出（`tests/cases/`，一键复跑 4 秒内跑完）
+- [x] 共计 122 个测试（23 规则 + 10 装配 + 11 agent + 14 MCP + 14 读取 + 7 基准 + 14 约束 + 9 变更计划 + 12 改版 + 8 案例三），全部通过
 - [ ] 主控与外设功能块
 - [ ] 电源树校验（电流、续航、成本）
 - [ ] in-place 改版（保留原 PCB 铜皮，需要客户端 API）
-- [ ] 三个测试案例跑通（一、二已跑通，缺案例三）
 - [ ] 多模型兼容验证
 
 ## 快速开始
@@ -151,7 +151,13 @@ python -m boardrev.cli ledger-check --project "D:\EDA project\555_breathing_led"
 python -m boardrev.cli diff --before tests\cases\case-02-power-revise\inputs\before.json --after tests\cases\case-02-power-revise\inputs\after.json --out change-plan.json
 python -m boardrev.cli revise --before tests\cases\case-02-power-revise\inputs\before.json --after tests\cases\case-02-power-revise\inputs\after.json --out build\case-02 --name boardrev --rails tests\cases\case-02-power-revise\inputs\rails.json --lock "CC1,CC2" --interface "usb=CC1,CC2"
 
-:: 8. 跑测试（不需要网络，也不需要 key）
+:: 8. 对任意网表跑规则（这里是案例三的缺陷板）
+python -m boardrev.cli check --board tests\cases\case-03-defect-detection\input\broken_board.json --out report.md
+
+:: 9. 一键复跑三个案例（不需要 key；案例一、二需要官方工具）
+scripts\reproduce.cmd
+
+:: 10. 跑测试（不需要网络，也不需要 key）
 python -m unittest discover -s tests
 ```
 
@@ -170,6 +176,20 @@ python -m unittest discover -s tests
 ## 缺陷注入基准
 
 `python scripts/bench.py` 拿一张改好的对照板，每次只破坏一处，跑全部规则：11 类真实缺陷是否检出、3 类证据缺失是否报"判不了"、有没有牵连别的规则误报。当前结果：**14 类全部命中，对照组 0 误报**，报告在 `docs/缺陷注入报告.md`，由脚本生成，可重复运行。
+
+## 一键复跑
+
+`scripts\reproduce.cmd`（或 `python scripts/reproduce.py`）依次跑三个案例，把产物与 `tests/cases/*/expected/` 逐字节比对：
+
+```
+一 · 读懂  通过    24 器件 / 21 网络 / 78 引脚，规则报告一致
+二 · 改版  通过    四道门 0 错，账本 0 违反，三份文本一致
+三 · 检出  通过    五类缺陷全部检出，报告一致
+
+结果：3 个案例全部通过。
+```
+
+不需要模型 key，也不需要 EDA 客户端。案例一、二要用官方工具（先跑 `scripts\fetch-official.cmd`），缺工具时标记为「跳过」而不是假装通过。案例一的说明书是模型写的，复跑验证的是"读工程 + 跑规则"这段确定性链路，不重跑模型——这一点在 `tests/cases/case-01-doc-gen/README.md` 里也写明了。
 
 ## 约束账本
 
@@ -230,7 +250,8 @@ boardrev/
 │  ├─ revise.py      窄版改版：只改电源段 → 新工程 + 变更报告（已实现）
 │  └─ diff.py        两份 IR → 变更计划（块级增删 + 影响面，已实现）
 ├─ examples/         可直接跑的 IR 示例 + rails 电压标注示例
-├─ scripts/          fetch-official.cmd 拉官方工具；bench.py 缺陷注入基准
+├─ scripts/          fetch-official.cmd 拉官方工具；bench.py 缺陷注入；
+│                    reproduce.py 一键复跑三个案例；make_case03.py 生成案例三输入
 ├─ tests/cases/      三个测试案例的输入与预期输出
 └─ docs/             目标验收表、开发日志、复现说明、缺陷注入报告、model-runs（真实模型调用记录）
 ```

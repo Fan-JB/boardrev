@@ -1,0 +1,522 @@
+{
+  "components": {
+    "C1": {
+      "value": "10uF",
+      "part": "CL10A106KP8NNNC",
+      "package": "C0603",
+      "kind": "capacitor"
+    },
+    "C2": {
+      "value": "10uF",
+      "part": "CL10A106KP8NNNC",
+      "package": "C0603",
+      "kind": "capacitor"
+    },
+    "C3": {
+      "value": "10uF",
+      "part": "CL10A106KP8NNNC",
+      "package": "C0603",
+      "kind": "capacitor"
+    },
+    "C4": {
+      "value": "10nF",
+      "part": "CL10B103KB8NNNC",
+      "package": "C0603",
+      "kind": "capacitor"
+    },
+    "J1": {
+      "value": "TYPE-C-31-M-12",
+      "part": "TYPE-C-31-M-12",
+      "package": "USB-C_SMD-TYPE-C-31-M-12_1",
+      "kind": "connector"
+    },
+    "J2": {
+      "value": "XH2.54-2P 直插",
+      "part": "XH2.54-2P 直插",
+      "package": "CONN-TH_2P-P2.50-XH2.54-2P",
+      "kind": "connector"
+    },
+    "LED1": {
+      "value": "KT-0603R",
+      "part": "KT-0603R",
+      "package": "LED-SMD_L1.6-W0.8-R-RD",
+      "kind": "led"
+    },
+    "LED2": {
+      "value": "KT-0603R",
+      "part": "KT-0603R",
+      "package": "LED-SMD_L1.6-W0.8-R-RD",
+      "kind": "led"
+    },
+    "LED3": {
+      "value": "KT-0603G",
+      "part": "KT-0603G",
+      "package": "LED0603-RD",
+      "kind": "led"
+    },
+    "Q1": {
+      "value": "8205A",
+      "part": "8205A",
+      "package": "TSSOP-8_L4.4-W3.0-P0.65-LS6.4-BL",
+      "kind": "ic"
+    },
+    "Q2": {
+      "value": "S8050",
+      "part": "S8050",
+      "package": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+      "kind": "ic"
+    },
+    "R1": {
+      "value": "10kΩ",
+      "part": "0603WAF1002T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R2": {
+      "value": "100kΩ",
+      "part": "0603WAF1003T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R3": {
+      "value": "2.4kΩ",
+      "part": "0603WAF2401T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R4": {
+      "value": "5.1kΩ",
+      "part": "0603WAF5101T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R5": {
+      "value": "5.1kΩ",
+      "part": "0603WAF5101T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R6": {
+      "value": "10kΩ",
+      "part": "0603WAF1002T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R7": {
+      "value": "100Ω",
+      "part": "0603WAF1000T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R8": {
+      "value": "1kΩ",
+      "part": "0603WAF1001T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "R9": {
+      "value": "1kΩ",
+      "part": "0603WAF1001T5E",
+      "package": "R0603",
+      "kind": "resistor"
+    },
+    "SW1": {
+      "value": "SS-12D00-G3",
+      "part": "SS-12D00-G3",
+      "package": "SW-TH_3P-L8.8-W3.9-P2.50_SS12D00G3",
+      "kind": "other"
+    },
+    "U1": {
+      "value": "TLC555QDRG4",
+      "part": "TLC555QDRG4",
+      "package": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+      "kind": "ic"
+    },
+    "U2": {
+      "value": "TP4056-42-ESOP8",
+      "part": "TP4056-42-ESOP8",
+      "package": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
+      "kind": "ic"
+    },
+    "U3": {
+      "value": "DW01A",
+      "part": "DW01A",
+      "package": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+      "kind": "ic"
+    }
+  },
+  "nets": {
+    "BASE": [
+      [
+        "Q2",
+        "B"
+      ],
+      [
+        "R6",
+        "2"
+      ]
+    ],
+    "BM": [
+      [
+        "J2",
+        "2"
+      ],
+      [
+        "Q1",
+        "S1#2"
+      ],
+      [
+        "Q1",
+        "S1#3"
+      ],
+      [
+        "U3",
+        "6"
+      ]
+    ],
+    "CC1": [
+      [
+        "J1",
+        "CC1"
+      ],
+      [
+        "R4",
+        "1"
+      ]
+    ],
+    "CC2": [
+      [
+        "J1",
+        "CC2"
+      ],
+      [
+        "R5",
+        "1"
+      ]
+    ],
+    "CD": [
+      [
+        "Q1",
+        "D1"
+      ],
+      [
+        "Q1",
+        "D2"
+      ]
+    ],
+    "CHRG_A": [
+      [
+        "LED2",
+        "A"
+      ],
+      [
+        "R8",
+        "2"
+      ]
+    ],
+    "CHRG_K": [
+      [
+        "LED2",
+        "K"
+      ],
+      [
+        "U2",
+        "7"
+      ]
+    ],
+    "CONT": [
+      [
+        "C4",
+        "1"
+      ],
+      [
+        "U1",
+        "5"
+      ]
+    ],
+    "DISCH": [
+      [
+        "R1",
+        "2"
+      ],
+      [
+        "R2",
+        "1"
+      ],
+      [
+        "U1",
+        "7"
+      ]
+    ],
+    "GND": [
+      [
+        "C1",
+        "2"
+      ],
+      [
+        "C2",
+        "2"
+      ],
+      [
+        "C3",
+        "2"
+      ],
+      [
+        "C4",
+        "2"
+      ],
+      [
+        "J1",
+        "EH#1"
+      ],
+      [
+        "J1",
+        "EH#2"
+      ],
+      [
+        "J1",
+        "EH#3"
+      ],
+      [
+        "J1",
+        "EH#4"
+      ],
+      [
+        "J1",
+        "GND#A1B12"
+      ],
+      [
+        "J1",
+        "GND#B1A12"
+      ],
+      [
+        "Q1",
+        "S2#6"
+      ],
+      [
+        "Q1",
+        "S2#7"
+      ],
+      [
+        "Q2",
+        "E"
+      ],
+      [
+        "R3",
+        "2"
+      ],
+      [
+        "R4",
+        "2"
+      ],
+      [
+        "R5",
+        "2"
+      ],
+      [
+        "U1",
+        "1"
+      ],
+      [
+        "U2",
+        "1"
+      ],
+      [
+        "U2",
+        "3"
+      ],
+      [
+        "U2",
+        "EP"
+      ],
+      [
+        "U3",
+        "2"
+      ]
+    ],
+    "LEDA": [
+      [
+        "LED1",
+        "A"
+      ],
+      [
+        "R7",
+        "2"
+      ]
+    ],
+    "LEDC": [
+      [
+        "LED1",
+        "K"
+      ],
+      [
+        "Q2",
+        "C"
+      ]
+    ],
+    "OC": [
+      [
+        "Q1",
+        "G2"
+      ],
+      [
+        "U3",
+        "3"
+      ]
+    ],
+    "OD": [
+      [
+        "Q1",
+        "G1"
+      ],
+      [
+        "U3",
+        "1"
+      ]
+    ],
+    "PROG": [
+      [
+        "R3",
+        "1"
+      ],
+      [
+        "U2",
+        "2"
+      ]
+    ],
+    "STDBY_A": [
+      [
+        "LED3",
+        "A"
+      ],
+      [
+        "R9",
+        "2"
+      ]
+    ],
+    "STDBY_K": [
+      [
+        "LED3",
+        "K"
+      ],
+      [
+        "U2",
+        "6"
+      ]
+    ],
+    "TRI": [
+      [
+        "C1",
+        "1"
+      ],
+      [
+        "R2",
+        "2"
+      ],
+      [
+        "R6",
+        "1"
+      ],
+      [
+        "U1",
+        "2"
+      ],
+      [
+        "U1",
+        "6"
+      ]
+    ],
+    "VBAT": [
+      [
+        "C3",
+        "1"
+      ],
+      [
+        "J2",
+        "1"
+      ],
+      [
+        "R7",
+        "1"
+      ],
+      [
+        "SW1",
+        "1"
+      ],
+      [
+        "U2",
+        "5"
+      ],
+      [
+        "U3",
+        "5"
+      ]
+    ],
+    "VBUS": [
+      [
+        "C2",
+        "1"
+      ],
+      [
+        "J1",
+        "VBUS#A4B9"
+      ],
+      [
+        "J1",
+        "VBUS#B4A9"
+      ],
+      [
+        "R8",
+        "1"
+      ],
+      [
+        "R9",
+        "1"
+      ],
+      [
+        "U2",
+        "4"
+      ],
+      [
+        "U2",
+        "8"
+      ]
+    ],
+    "VCC_SW": [
+      [
+        "R1",
+        "1"
+      ],
+      [
+        "SW1",
+        "2"
+      ],
+      [
+        "U1",
+        "4"
+      ],
+      [
+        "U1",
+        "8"
+      ]
+    ]
+  },
+  "voltages": {
+    "GND": [
+      0.0,
+      0.0
+    ],
+    "VBAT": [
+      2.4,
+      4.2
+    ],
+    "VBUS": [
+      4.75,
+      5.25
+    ],
+    "VCC_SW": [
+      2.4,
+      4.2
+    ]
+  }
+}

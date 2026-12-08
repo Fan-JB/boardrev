@@ -3,11 +3,12 @@
     boardrev plan   --request "做一块 USB-C 供电的温湿度小屏" --out ir.json
     boardrev build  --ir examples/usb_c_ir.json --out build
     boardrev read   --project D:\\EDA project\\555_breathing_led --rails examples/555_rails.json --out board.json
+    boardrev check  --board board.json --rails rails.json --out report.md
     boardrev diff   --before a.json --after b.json --out change-plan.json
     boardrev revise --before a.json --after b.json --out build
 
-plan / build 是"从需求到工程"；read 是反方向——把已有工程读成网表；
-diff / revise 是改版：先算影响面，再生成改版后的新工程。
+plan / build 是"从需求到工程"；read 是反方向——把已有工程读成网表；check 对
+任意网表跑全部规则；diff / revise 是改版：先算影响面，再生成改版后的新工程。
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from pathlib import Path
 from .agent import AgentError, ModelClient, client_from_env, plan, trace_payload
 from .assemble import BuildFailed, OfficialToolMissing, assemble
 from .checks import format_report, run_all
+from .checks.base import Outcome, Severity
 from .constraints import Ledger
 from .constraints import build as build_ledger
 from .constraints import check as check_ledger
@@ -29,6 +31,7 @@ from .diff import diff as diff_ir
 from .diff import load as load_ir
 from .emit import UnsupportedBlock
 from .ir import DesignIR
+from .model import Board
 from .reader import ReadError, read_project
 from .revise import ReviseResult, UnsupportedChange
 from .revise import revise_files
@@ -93,6 +96,11 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
     read_cmd.add_argument("--out", default="board.json", help="网表输出路径（默认 board.json）")
     read_cmd.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
     read_cmd.add_argument("--check", action="store_true", help="读出来后顺手跑全部规则")
+
+    check_cmd = sub.add_parser("check", help="网表 JSON → 全部规则（三态报告）")
+    check_cmd.add_argument("--board", required=True, help="网表 JSON（read 的产物，或手写）")
+    check_cmd.add_argument("--rails", help="电压标注 JSON，补充或覆盖 board 里的 voltages")
+    check_cmd.add_argument("--out", help="把报告写到文件")
 
     ledger_build = sub.add_parser("ledger-build", help="从工程抽约束账本（改版前）")
     ledger_build.add_argument("--project", required=True, help=".eprj3 工程目录")
@@ -240,6 +248,40 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
         problems = check_ledger(Ledger.load(args.ledger), report.board)
         print(summarize_ledger(problems))
         return 0 if not problems else 1
+
+    if args.command == "check":
+        try:
+            board = Board.from_dict(
+                json.loads(Path(args.board).read_text(encoding="utf-8"))
+            )
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"失败：网表读不了：{error}", file=sys.stderr)
+            return 1
+
+        if args.rails:
+            try:
+                spans = json.loads(Path(args.rails).read_text(encoding="utf-8"))
+                for net, span in spans.items():
+                    if str(net).startswith("_"):  # _note 之类的说明字段
+                        continue
+                    board.set_rail(str(net), float(span[0]), float(span[1]))
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+                print(f"失败：电压标注读不了：{error}", file=sys.stderr)
+                return 1
+
+        results = run_all(board)
+        text = format_report(results)
+        print(text)
+        if args.out:
+            written = _write_text(args.out, text + "\n")
+            print(f"report: {written}")
+        # 只有 error / warning 级的不通过算失败；info 只是提示（MCP 的 check_board 同口径）
+        blocking = [
+            item
+            for item in results
+            if item.outcome is Outcome.FAIL and item.severity is not Severity.INFO
+        ]
+        return 1 if blocking else 0
 
     if args.command == "read":
         try:
