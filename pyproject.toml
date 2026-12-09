@@ -10,9 +10,13 @@ requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = []
 
+[project.optional-dependencies]
+desktop = ["nicegui==4.1.0", "pywebview==6.2.1"]
+
 [project.scripts]
 boardrev = "boardrev.cli:main"
 boardrev-mcp = "boardrev.mcp_server:main"
+boardrev-desktop = "boardrev.desktop:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

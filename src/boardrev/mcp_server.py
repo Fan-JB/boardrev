@@ -64,7 +64,7 @@ def _write_json(path: str, payload: Any) -> Path:
     if target.parent != Path(""):
         target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     return target
 

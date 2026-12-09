@@ -431,7 +431,7 @@ def revise(
         )
 
     plan_path = out / "change-plan.json"
-    plan_path.write_text(plan.to_json() + "\n", encoding="utf-8")
+    plan_path.write_text(plan.to_json() + "\n", encoding="utf-8", newline="\n")
 
     report_path = out / "变更报告.md"
     report_path.write_text(
@@ -446,7 +446,7 @@ def revise(
             ledger_requested=ledger_requested,
             reproduce=reproduce,
         ),
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
     return ReviseResult(

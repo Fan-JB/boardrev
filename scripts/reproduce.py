@@ -11,11 +11,12 @@
 案例一、二要用官方 `netlist.js` / `build.js`；没拉官方工具时这两条会标记为
 「跳过」，案例三照常跑。先跑 `scripts\\fetch-official.cmd` 再复跑一遍即可全绿。
 
-退出码：0 = 全部一致（允许跳过）；1 = 有不一致或命令失败。
+退出码：0 = 全部一致（默认允许跳过）；1 = 不一致、命令失败或严格模式跳过。
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -139,7 +140,10 @@ def case3() -> tuple[str, str]:
     return "通过", "五类缺陷全部检出，报告一致"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="复现三个 BoardRev 案例")
+    parser.add_argument("--strict", action="store_true", help="任何跳过也视为验收失败")
+    args = parser.parse_args(argv)
     print("BoardRev 一键复跑（不需要 key，不需要客户端）")
     print()
 
@@ -167,7 +171,7 @@ def main() -> int:
         return 1
     if skipped:
         print(f"结果：{len(rows) - len(skipped)} 个案例通过，{len(skipped)} 个跳过。")
-        return 0
+        return 1 if args.strict else 0
     print(f"结果：{len(rows)} 个案例全部通过。")
     return 0
 

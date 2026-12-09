@@ -30,3 +30,8 @@ vendor/
 # 文本证据（change-plan / 变更报告 / ledger / design.json）入库，可逐字节比对。
 tests/cases/*/actual/*/
 tests/cases/*/actual/build.json
+
+# Reproduction requires the original BOM and netlist.
+!tests/cases/case-01-doc-gen/input/555_breathing_led/exports/
+!tests/cases/case-01-doc-gen/input/555_breathing_led/exports/*
+dist/

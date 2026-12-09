@@ -390,6 +390,6 @@ def write(ir: DesignIR, path: str | Path, name: str = "boardrev") -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
         json.dumps(emit(ir, name=name), ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     return target
