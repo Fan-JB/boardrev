@@ -79,12 +79,25 @@ DEFAULT_FROZEN = [
 ]
 
 def env_for(cwd: Path) -> dict:
-    """PYTHONPATH 指向**待检查的那个目录**的 src，否则在 worktree 里跑测试验的是主干代码。"""
-    return {
+    """给子进程准备环境。
+
+    两个坑，都是 worktree 特有的：
+
+    1. PYTHONPATH 必须指向**待检查目录**的 src，否则在 worktree 里跑测试验的是主干代码。
+    2. `vendor/` 被 .gitignore 排除，不会进 worktree；官方 EDA 工具因此「找不到」，
+       三个案例里有两个会被静默跳过。这里用 `BOARDREV_EPRJ3_SKILL` 指回主检出的
+       那一份（`scripts/reproduce.py` 原生支持这个环境变量）。
+    """
+    env = {
         **dict(os.environ),
         "PYTHONPATH": str(Path(cwd).resolve() / "src"),
         "PYTHONUTF8": "1",
     }
+    local_tool = Path(cwd).resolve() / "vendor" / "easyeda-eprj3-skill"
+    primary_tool = PRIMARY / "vendor" / "easyeda-eprj3-skill"
+    if not (local_tool / "scripts" / "build.js").is_file() and (primary_tool / "scripts" / "build.js").is_file():
+        env["BOARDREV_EPRJ3_SKILL"] = str(primary_tool)
+    return env
 
 
 def run(cmd: list[str], cwd: Path, timeout: int = 1800) -> subprocess.CompletedProcess:
