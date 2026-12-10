@@ -6,23 +6,37 @@
 
 | 项 | 状态 |
 | --- | --- |
-| Orca | **未安装**（`orca` 不在 PATH，`%LOCALAPPDATA%\Programs\orca` 不存在） |
+| Orca | **已装 1.4.304** → `D:\SOFT\Orca`（745 MB，签名 SignPath/GlobalSign 校验通过）；CLI `orca --version` 可用，`D:\SOFT\Orca\resources\bin` 已进用户 PATH |
 | Python | 3.14.4 ✅ |
 | Node | v22.15.0 ✅ |
 | 官方 EDA 工具 | 在（`vendor/easyeda-eprj3-skill/scripts/build.js`）✅ |
 | 可用编码 Agent | 只检测到 `claude`（`%APPDATA%\npm\claude.ps1`）；`codex`/`dsh`/`kimi`/`grok`/`gemini`/`opencode`/`qwen` 均不在 PATH |
-| 基线 | 149 tests OK；3 个案例全部通过 |
+| 基线 | 171 tests OK；3 个案例全部通过 |
 
 **所以第一步不是配 Orca，是把多模型这条补上。** 只有一个模型时，Builder 和 Reviewer 的盲区完全重合，闸门里唯一有价值的人工判断就没了。
 
-## 1. 装 Orca
+## 1. 装 Orca（已装，这里是重装/换机用的）
 
-主入口是 releases 页（本机用 HEAD 请求直接命中 `latest/download/orca-windows-setup.exe` 时超时，没验证成功，所以别把那条直链当唯一路径）：
+现状：`D:\SOFT\Orca\Orca.exe`，桌面和开始菜单都有快捷方式，卸载项注册为「Orca 1.4.304」（`D:\SOFT\Orca\Uninstall Orca.exe`，per-user）。
 
-- https://github.com/stablyai/orca/releases/latest —— 下 `orca-windows-setup.exe`
-- 或官网 https://orca.dev/download
+重装命令（别人的机器上照抄）：
+
+```powershell
+# ① 下载：直连 GitHub 只有 25–50 KB/s，走本机代理能到 6 MB/s
+curl.exe -sSL -x http://127.0.0.1:7897 -o "$env:TEMP\orca-setup.exe" `
+  https://github.com/stablyai/orca/releases/download/v1.4.304/orca-windows-setup.exe
+# ② 校验（官方发布页的 digest）
+Get-FileHash "$env:TEMP\orca-setup.exe" -Algorithm SHA256   # 应为 cb37bf40…c276
+# ③ 静默安装到指定目录（NSIS：/S 静默，/D 必须是最后一个且不带引号）
+Start-Process "$env:TEMP\orca-setup.exe" -ArgumentList '/S','/D=D:\SOFT\Orca' -Wait
+```
 
 装完**先锁版本**：Orca 自述「每天发版」，1.25 万个 open issue 里相当一部分是快速迭代造成的。在你跑通第一轮之前不要升级。
+
+两点注意：
+
+- **GUI 启动无法在 CI/Agent 会话里验证。** 本机 agent shell 里 `Start-Process Orca.exe` 会立刻以 0 退出，同环境下记事本也一样——这是执行上下文不让你开窗，不是装坏了。请从桌面/开始菜单双击启动，确认能进 onboarding。
+- **`/D` 自定义目录 + per-user 安装**，注册表卸载项里的 `InstallLocation` 是空的。自动更新有概率把新版本装回默认目录；跑通之前建议先在设置里关掉自动更新。
 
 ## 2. 四个 tab 怎么摆
 
