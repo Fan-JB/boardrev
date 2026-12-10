@@ -1,0 +1,30 @@
+{
+  "id": "T-002",
+  "title": "scope 闸门在提交后空转：base 钉成 SHA 并 fail-closed",
+  "why": "T-001 验收时发现：Builder 提交后 git diff HEAD..HEAD 为空，scope 闸门虽然报 PASS 其实什么都没查，那次没越界是靠 Reviewer 手工 diff 证明的。这是四项闸门里唯一会静默放行的一个",
+  "allow": [
+    "scripts/team.py",
+    "tests/test_team.py"
+  ],
+  "frozen": [
+    "tests/cases/*/expected/**",
+    "tests/cases/*/input/**",
+    "vendor/**",
+    "vendor",
+    "交接/**",
+    "交接",
+    "team/tasks/**",
+    "team/tasks"
+  ],
+  "verify": [
+    "python scripts/team.py check T-002"
+  ],
+  "needs": [
+    "adversary"
+  ],
+  "min_tests": 158,
+  "min_adversary": 1,
+  "base": "fb8ba354d8f828540928bc34e4ab75d57ced7262",
+  "created": "2026-12-10 15:01:04",
+  "owner": ""
+}
