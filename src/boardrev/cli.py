@@ -6,9 +6,12 @@
     boardrev check  --board board.json --rails rails.json --out report.md
     boardrev diff   --before a.json --after b.json --out change-plan.json
     boardrev revise --before a.json --after b.json --out build
+    boardrev revise-project --project 已有工程 --after b.json --out build
 
 plan / build 是"从需求到工程"；read 是反方向——把已有工程读成网表；check 对
 任意网表跑全部规则；diff / revise 是改版：先算影响面，再生成改版后的新工程。
+revise-project 是改版的工程入口：输入是盘上已有的 `.eprj3`，账本从它读出，
+改版后再从输入、输出两个工程各自重读网表来核对锁定网络。
 """
 
 from __future__ import annotations
@@ -33,8 +36,8 @@ from .emit import UnsupportedBlock
 from .ir import DesignIR
 from .model import Board
 from .reader import ReadError, read_project
-from .revise import ReviseResult, UnsupportedChange
-from .revise import revise_files
+from .revise import InputRejected, ProjectReviseResult, ReviseResult, UnsupportedChange
+from .revise import revise_files, revise_from_project
 
 
 def _load_ir(path: str) -> DesignIR:
@@ -146,6 +149,30 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
         help="关键接口，如 usb=CC1,CC2；可重复",
     )
 
+    proj_revise = sub.add_parser(
+        "revise-project",
+        help="工程入口改版：输入是已有 .eprj3 工程，改版后从两个工程重读锁定网络",
+    )
+    proj_revise.add_argument("--project", required=True, help="已存在的 .eprj3 工程目录（全程只读）")
+    proj_revise.add_argument("--after", required=True, help="改版后的需求 IR")
+    proj_revise.add_argument(
+        "--out",
+        default="build",
+        help="输出目录（默认 build；out/name 拼出的工程目录不能与输入工程相同或互相包含）",
+    )
+    proj_revise.add_argument("--name", default="boardrev", help="改版工程名（单个目录名）")
+    proj_revise.add_argument("--bom", help="输入工程的 BOM csv，默认自动找 exports/*BOM*.csv")
+    proj_revise.add_argument("--rails", help="电压标注 JSON：{网络: [最低, 最高]}")
+    proj_revise.add_argument("--lock", help="锁定网络，逗号分隔，如 CC1,CC2")
+    proj_revise.add_argument(
+        "--interface",
+        action="append",
+        default=[],
+        metavar="名字=网络,网络",
+        help="关键接口，如 usb=CC1,CC2；可重复",
+    )
+    proj_revise.add_argument("--tool", help="官方 easyeda-eprj3-skill 的路径")
+
     args = parser.parse_args(argv)
 
     if args.command == "mcp":
@@ -164,6 +191,48 @@ def main(argv: list[str] | None = None, client: ModelClient | None = None) -> in
             written = _write_text(args.out, plan_result.to_json() + "\n")
             print(f"plan: {written}")
         return 0
+
+    if args.command == "revise-project":
+        reproduce = (
+            f"python -m boardrev.cli revise-project --project {args.project} "
+            f"--after {args.after} --out {args.out} --name {args.name}"
+            + (f" --bom {args.bom}" if args.bom else "")
+            + (f" --rails {args.rails}" if args.rails else "")
+            + (f' --lock "{args.lock}"' if args.lock else "")
+            + "".join(f' --interface "{item}"' for item in args.interface)
+        )
+        try:
+            project_result: ProjectReviseResult = revise_from_project(
+                args.project,
+                args.after,
+                args.out,
+                name=args.name,
+                tool=args.tool,
+                bom=args.bom,
+                rails=args.rails,
+                lock=_split_networks(args.lock),
+                interfaces=_parse_interfaces(args.interface),
+                reproduce=reproduce,
+            )
+        except (
+            ReadError,
+            InputRejected,
+            UnsupportedChange,
+            OfficialToolMissing,
+            BuildFailed,
+            ValueError,
+        ) as error:
+            print(f"失败：{error}", file=sys.stderr)
+            return 1
+        print(project_result.summary())
+        for item in project_result.check.violations:
+            print(f"[{item.kind}] {item.target}：{item.message}")
+        print(f"design: {project_result.design_path}")
+        print(f"project: {project_result.after_project}")
+        print(project_result.build_summary)
+        print(f"ledger: {project_result.ledger_path}")
+        print(f"report: {project_result.report_path}")
+        return 0 if project_result.ok else 1
 
     if args.command == "revise":
         reproduce = (

@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import re
@@ -175,24 +176,45 @@ def _pin_counts(sheets: list[dict]) -> dict[tuple[str, str], int]:
     return counts
 
 
+def pin_label(
+    number: str,
+    name: str | None,
+    *,
+    part: str = "",
+    duplicate: bool = False,
+) -> str:
+    """网表引脚 → Board 里的引脚标签。**唯一实现**。
+
+    `read_project` 读工程用它，基线比对算"应有端点"也用它——两边各写一份，
+    迟早会对不上，而这一层要比的恰恰就是端点。规则：
+
+    - 名字里的 #（STDBY#、CHRG#）去掉，BOM/规则里都写作 STDBY、CHRG；
+    - PIN_MAP 认得的器件直接返回名字，connect 会换成引脚号；
+    - 同名引脚用「名字#编号」区分，否则集合会把两个引脚并成一个。
+    """
+    raw = (name or "").strip()
+    label = raw.rstrip("#").strip().upper() or str(number)
+    mapping = pin_map_for(part)
+    if mapping and label in mapping:
+        return label
+    if duplicate:
+        return f"{label}#{number}"
+    return label
+
+
 def _pin_label(
     part: str,
     pin: dict,
     counts: dict[tuple[str, str], int],
 ) -> str:
-    """网表引脚 → Board 里的引脚标签。
-
-    - 名字里的 #（STDBY#、CHRG#）去掉，BOM/规则里都写作 STDBY、CHRG；
-    - PIN_MAP 认得的器件直接返回名字，connect 会换成引脚号；
-    - 同名引脚用「名字#编号」区分，第 2 个及以后再处理也会落到不同标签上。
-    """
-    raw = (pin.get("name") or "").strip()
-    label = raw.rstrip("#").strip().upper() or str(pin["num"])
-    if pin_map_for(part) and label in pin_map_for(part):
-        return label
-    if counts.get((pin["ref"], pin.get("name") or pin["num"]), 0) > 1:
-        return f"{label}#{pin['num']}"
-    return label
+    """`pin_label` 的工程侧包装：同名引脚要不要加 #编号，由 counts 决定。"""
+    key = (pin["ref"], pin.get("name") or pin["num"])
+    return pin_label(
+        str(pin["num"]),
+        pin.get("name"),
+        part=part,
+        duplicate=counts.get(key, 0) > 1,
+    )
 
 
 def _kind_of(ref: str) -> str:
@@ -278,3 +300,39 @@ def _load_rails(
             raise ReadError(f"电压范围 {net} 的最低值大于最高值")
         result[str(net)] = (low, high)
     return result
+
+
+@dataclass(frozen=True)
+class ProjectDigest:
+    """工程目录的内容指纹：文件数与整体 sha256。
+
+    用来证明"这次运行没有动过输入工程"，比一句"我只读"有力：改版前后各算一次，
+    两次相同才说明工程原样留在盘上。
+    """
+
+    files: int
+    digest: str
+
+    def summary(self) -> str:
+        return f"{self.files} 个文件，sha256 {self.digest[:16]}"
+
+
+def project_digest(project: str | Path) -> ProjectDigest:
+    """算工程目录的指纹。只读：打开文件算哈希，不写、不改属性。
+
+    算法：把「各文件 sha256 + 相对路径」按路径排序拼起来，再取一次 sha256。
+    路径用 `/` 分隔，换机器也有可比性；文件多时结果不受遍历顺序影响。
+    """
+    root = Path(project)
+    if not root.is_dir():
+        raise ReadError(f"工程目录不存在：{root}")
+
+    rows: list[str] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root).as_posix()
+        rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {relative}")
+
+    merged = hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
+    return ProjectDigest(files=len(rows), digest=merged)

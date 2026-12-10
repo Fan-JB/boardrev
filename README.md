@@ -151,6 +151,10 @@ python -m boardrev.cli ledger-check --project "D:\EDA project\555_breathing_led"
 python -m boardrev.cli diff --before tests\cases\case-02-power-revise\inputs\before.json --after tests\cases\case-02-power-revise\inputs\after.json --out change-plan.json
 python -m boardrev.cli revise --before tests\cases\case-02-power-revise\inputs\before.json --after tests\cases\case-02-power-revise\inputs\after.json --out build\case-02 --name boardrev --rails tests\cases\case-02-power-revise\inputs\rails.json --lock "CC1,CC2" --interface "usb=CC1,CC2"
 
+:: 7b. 改版的工程入口：输入是已有 .eprj3 工程（先跑一次 reproduce 生成样例工程），
+::     账本从该工程读出，改版后从输入/输出两个工程各自重读网表核对锁定网络
+python -m boardrev.cli revise-project --project tests\cases\case-02-power-revise\actual\before\boardrev --after tests\cases\case-02-power-revise\inputs\after.json --out out\case02\pilot --name boardrev --rails tests\cases\case-02-power-revise\inputs\rails.json --lock "CC1,CC2" --interface "usb=CC1,CC2"
+
 :: 8. 对任意网表跑规则（这里是案例三的缺陷板）
 python -m boardrev.cli check --board tests\cases\case-03-defect-detection\input\broken_board.json --out report.md
 
