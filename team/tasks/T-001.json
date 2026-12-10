@@ -1,0 +1,30 @@
+{
+  "id": "T-001",
+  "title": "reproduce.py 支持 --json，闸门不再依赖中文文案",
+  "why": "team.py 的 cases 闸门现在靠匹配「全部通过」四个字，输出文案一改就误判成 FAIL；机器判定必须机器可读",
+  "allow": [
+    "scripts/reproduce.py",
+    "tests/test_reproduce.py"
+  ],
+  "frozen": [
+    "tests/cases/*/expected/**",
+    "tests/cases/*/input/**",
+    "vendor/**",
+    "vendor",
+    "交接/**",
+    "交接",
+    "team/tasks/**",
+    "team/tasks"
+  ],
+  "verify": [
+    "python scripts/team.py check T-001"
+  ],
+  "needs": [
+    "adversary"
+  ],
+  "min_tests": 149,
+  "min_adversary": 1,
+  "base": "HEAD",
+  "created": "2026-12-10 14:44:45",
+  "owner": ""
+}

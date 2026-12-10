@@ -280,6 +280,11 @@ def check_contract(task: dict) -> tuple[bool, str]:
         problems.append("frozen 为空")
     if not task.get("title"):
         problems.append("title 为空")
+    # 契约本身必须已入库：未入库的契约无法追溯，也会被 frozen 检查误判成 Builder 改契约
+    paths = [f"team/tasks/{task['id']}.json", f"team/tasks/{task['id']}.brief.md"]
+    dirty = git("status", "--porcelain", "--", *paths, cwd=PRIMARY)
+    if dirty.returncode == 0 and dirty.stdout.strip():
+        problems.append("契约未入库（Planner 先 git add + commit team/tasks/" + task["id"] + ".*）")
     return (not problems), "；".join(problems) or f"{len(task.get('allow', []))} 条 allow / {len(task.get('verify', []))} 条 verify"
 
 
