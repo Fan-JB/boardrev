@@ -272,26 +272,48 @@ def write_brief(task: dict) -> Path:
 # --------------------------------------------------------------------------- #
 # 闸门
 # --------------------------------------------------------------------------- #
-def changed_files(cwd: Path, base: str) -> list[str]:
+def changed_files(cwd: Path, base: str) -> tuple[list[str], str]:
+    """返回 (改动文件, 错误)。
+
+    路径解析踩过两个坑，都修在这里：
+
+    - `-z` 下重命名/复制是**两个** NUL 字段（`R  new\\0old\\0`）。把第二个字段
+      也当条目去切前三个字符，会切出 `ipts/team.py` 这种幻影路径，同时丢掉真实
+      的旧路径——冻结区文件被改名移出就看不见了。
+    - 不带 `-z` 时 git 会给非 ASCII 路径加引号并转义（`"\\346\\216\\245..."`），
+      本仓库有 `交接/` 这种目录，必须用 `-z`。
+
+    git 命令失败时返回错误而不是空列表：空列表看起来和「很干净」一模一样。
+    """
     files: set[str] = set()
 
     status = git("status", "--porcelain", "-z", "--untracked-files=all", cwd=cwd)
-    raw = status.stdout.replace("\r", "")
-    for entry in raw.split("\0"):
-        if not entry.strip():
-            continue
-        name = entry[3:] if len(entry) > 3 else ""
-        if " -> " in name:
-            name = name.split(" -> ", 1)[1]
-        if name:
-            files.add(posix(name))
+    if status.returncode != 0:
+        return [], f"git status 失败（退出码 {status.returncode}）：{(status.stderr or '').strip()[:200]}"
 
-    diff = git("diff", "--name-only", f"{base}..HEAD", cwd=cwd)
-    if diff.returncode == 0:
-        for line in diff.stdout.splitlines():
-            if line.strip():
-                files.add(posix(line.strip()))
-    return sorted(files)
+    tokens = [tok for tok in status.stdout.replace("\r", "").split("\0") if tok]
+    index = 0
+    while index < len(tokens):
+        entry = tokens[index]
+        if len(entry) < 4:
+            index += 1
+            continue
+        code = entry[:2]
+        files.add(posix(entry[3:]))
+        if code[0] in ("R", "C"):
+            index += 1  # 紧随其后的独立字段是源路径
+            if index < len(tokens):
+                files.add(posix(tokens[index]))
+        index += 1
+
+    diff = git("diff", "--name-only", "-z", f"{base}..HEAD", cwd=cwd)
+    if diff.returncode != 0:
+        return [], f"git diff {base}..HEAD 失败（退出码 {diff.returncode}）：{(diff.stderr or '').strip()[:200]}"
+    for item in diff.stdout.split("\0"):
+        if item.strip():
+            files.add(posix(item))
+
+    return sorted(files), ""
 
 
 def check_contract(task: dict) -> tuple[bool, str]:
@@ -402,7 +424,15 @@ def scope_files(task: dict, cwd: Path) -> tuple[list[str] | None, str]:
             f"契约 base={base!r} 不是固定 SHA，无法界定改动范围（fail-closed）。"
             "重开任务时用 --base <40 位 SHA>，或 team.py new <ID> --force --base <SHA>"
         )
-    return changed_files(cwd, base), ""
+    # 40 位十六进制不等于「存在这个提交」：deadbeef×5 也能过格式校验，
+    # 而 git diff 会退 128——那一步若被当成空集，就是最危险的一种假绿。
+    exists = git("cat-file", "-e", f"{base}^{{commit}}", cwd=cwd)
+    if exists.returncode != 0:
+        return None, f"契约 base={base[:12]}… 在仓库里不存在（fail-closed）"
+    ancestor = git("merge-base", "--is-ancestor", base, "HEAD", cwd=cwd)
+    if ancestor.returncode != 0:
+        return None, f"契约 base={base[:12]}… 不是 HEAD 的祖先，无法算改动（fail-closed）"
+    return changed_files(cwd, base)
 
 
 def check_scope(task: dict, cwd: Path) -> tuple[bool, str]:
