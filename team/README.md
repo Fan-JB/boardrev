@@ -47,6 +47,27 @@
                              └── 失败项写回回执，回到 Planner 拆下一轮
 ```
 
+## 合入纪律
+
+合入是整条流水线唯一必须由人（或 Integrator）按下最后一个键的动作。三个前提，缺一不合：
+
+1. `python scripts/team.py check <ID>` 退出码 0，且证据 `out/team/<ID>/gate-*.json` 的 `verdict` 是 `PASS`
+2. Reviewer 回执 `team/receipts/<ID>-reviewer.md` 里最后一条是 `PASS`（不是 Builder 的 `pass`）
+3. 分支已同步主干且无冲突：`git merge-tree --write-tree <主干> team/<ID>` 只输出树哈希、不输出冲突
+
+```bash
+git checkout <主干>
+git merge --no-ff team/<ID> -m "merge: <ID> <标题>"
+python scripts/team.py doctor          # 合并后再跑一次基线，语义冲突只有这一步查得出
+git worktree remove .worktrees/<ID>    # 合完就拆，别留
+git branch -d team/<ID>
+```
+
+两条禁止：
+
+- **Builder 不许 merge 自己的分支。** 自己判自己，前面所有闸门都白设。
+- **不许 squash 合并。** 一个任务一个 merge commit，回执、证据、提交三者才能对得上；squash 之后没人能回答「这行改动是哪次验收放过的」。
+
 ## 命令
 
 ```bash
