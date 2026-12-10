@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -140,16 +141,8 @@ def case3() -> tuple[str, str]:
     return "通过", "五类缺陷全部检出，报告一致"
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="复现三个 BoardRev 案例")
-    parser.add_argument("--strict", action="store_true", help="任何跳过也视为验收失败")
-    args = parser.parse_args(argv)
-    print("BoardRev 一键复跑（不需要 key，不需要客户端）")
-    print()
-
-    tool = has_official_tool()
+def collect_rows(tool: bool) -> list[tuple[str, str, str]]:
     rows: list[tuple[str, str, str]] = []
-
     if tool:
         rows.append(("一 · 读懂", *case1()))
         rows.append(("二 · 改版", *case2()))
@@ -158,26 +151,83 @@ def main(argv: list[str] | None = None) -> int:
         rows.append(("一 · 读懂", "跳过", skip))
         rows.append(("二 · 改版", "跳过", skip))
     rows.append(("三 · 检出", *case3()))
+    return rows
 
+
+def verdict_of(rows: list[tuple[str, str, str]], strict: bool) -> tuple[str, int]:
+    """返回 (判定, 退出码)。判定只有三种：passed / failed / skipped。"""
+    failed = [row for row in rows if row[1] == "失败"]
+    skipped = [row for row in rows if row[1] == "跳过"]
+    if failed:
+        return "failed", 1
+    if skipped:
+        return "skipped", 1 if strict else 0
+    return "passed", 0
+
+
+def build_payload(
+    rows: list[tuple[str, str, str]],
+    verdict: str,
+    code: int,
+    strict: bool,
+    tool: bool,
+    elapsed: float,
+) -> dict:
+    """机器可读结果。
+
+    `ok` 只表达一件事：**三个案例是不是都真跑过且都通过**，与退出码分开。
+    非严格模式下「跳过两个」也会退 0，如果 `ok` 跟着退出码走，任何只看 `ok`
+    的消费方都会把 1/3 当全绿。要退出码请读 `exit_ok`。
+    """
+    return {
+        "ok": verdict == "passed",
+        "verdict": verdict,
+        "exit_ok": code == 0,
+        "strict": bool(strict),
+        "official_tool": tool,
+        "total": len(rows),
+        "passed": sum(1 for row in rows if row[1] == "通过"),
+        "failed": sum(1 for row in rows if row[1] == "失败"),
+        "skipped": sum(1 for row in rows if row[1] == "跳过"),
+        "cases": [{"name": name, "status": status, "detail": detail} for name, status, detail in rows],
+        "elapsed_s": round(elapsed, 1),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="复现三个 BoardRev 案例")
+    parser.add_argument("--strict", action="store_true", help="任何跳过也视为验收失败")
+    parser.add_argument("--json", action="store_true", help="输出机器可读结果（单行 JSON，闸门用）")
+    args = parser.parse_args(argv)
+
+    started = time.time()
+    tool = has_official_tool()
+    rows = collect_rows(tool)
+    verdict, code = verdict_of(rows, args.strict)
+
+    if args.json:
+        payload = build_payload(rows, verdict, code, args.strict, tool, time.time() - started)
+        # 单行输出：闸门按行解析，多行 JSON 会被截断
+        print(json.dumps(payload, ensure_ascii=False))
+        return code
+
+    print("BoardRev 一键复跑（不需要 key，不需要客户端）")
+    print()
     width = max(len(name) for name, _, _ in rows)
     for name, status, detail in rows:
         print(f"{name:<{width}}  {status:<4}  {detail}")
     print()
 
-    failed = [row for row in rows if row[1] == "失败"]
-    skipped = [row for row in rows if row[1] == "跳过"]
-    if failed:
-        print(f"结果：{len(failed)} 个案例不一致，见上面。")
-        return 1
-    if skipped:
-        print(f"结果：{len(rows) - len(skipped)} 个案例通过，{len(skipped)} 个跳过。")
-        return 1 if args.strict else 0
-    print(f"结果：{len(rows)} 个案例全部通过。")
-    return 0
+    if verdict == "failed":
+        print(f"结果：{sum(1 for row in rows if row[1] == '失败')} 个案例不一致，见上面。")
+    elif verdict == "skipped":
+        skipped = sum(1 for row in rows if row[1] == "跳过")
+        print(f"结果：{len(rows) - skipped} 个案例通过，{skipped} 个跳过。")
+    else:
+        print(f"结果：{len(rows)} 个案例全部通过。")
+    print(f"耗时 {time.time() - started:.1f}s")
+    return code
 
 
 if __name__ == "__main__":
-    started = time.time()
-    code = main()
-    print(f"耗时 {time.time() - started:.1f}s")
-    raise SystemExit(code)
+    raise SystemExit(main())

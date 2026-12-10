@@ -316,18 +316,60 @@ def check_tests(task: dict, cwd: Path) -> tuple[bool, str]:
     return True, f"Ran {ran} tests, OK（下限 {floor}）"
 
 
+def parse_case_payload(stdout: str) -> dict | None:
+    """从 reproduce.py --json 的单行输出里取 payload；取不到返回 None（老版本兼容）。"""
+    for line in reversed((stdout or "").strip().splitlines()):
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(data, dict) and "cases" in data:
+            return data
+    return None
+
+
 def check_cases(task: dict, cwd: Path) -> tuple[bool, str]:
-    proc = run([sys.executable, "scripts/reproduce.py", "--strict"], cwd=cwd)
-    out = (proc.stdout or "") + (proc.stderr or "")
-    skipped = "跳过：" in out
-    allpass = "全部通过" in out
-    ok = proc.returncode == 0 and allpass and not skipped
-    detail = "3 个案例全部通过"
-    if skipped:
-        detail = "有案例被跳过（环境缺官方工具？），严格模式不接受"
-    elif proc.returncode != 0:
-        detail = f"退出码 {proc.returncode}\n{redact(out.strip(), 1200)}"
-    return ok, detail
+    proc = run([sys.executable, "scripts/reproduce.py", "--strict", "--json"], cwd=cwd)
+    payload = parse_case_payload(proc.stdout or "")
+
+    if payload is None:
+        # 兜底：还没升级到 --json 的仓库走文本判定
+        out = (proc.stdout or "") + (proc.stderr or "")
+        ok = proc.returncode == 0 and "全部通过" in out and "跳过：" not in out
+        return ok, "文本判定（旧版 reproduce.py 无 --json）：" + ("全部通过" if ok else redact(out.strip(), 800))
+
+    skipped = int(payload.get("skipped", 0) or 0)
+    failed = int(payload.get("failed", 0) or 0)
+    passed = int(payload.get("passed", 0) or 0)
+    total = int(payload.get("total", 0) or 0)
+    expected = int(task.get("min_cases", 3) or 0)
+
+    # 钉死 verdict 与条数：只查“失败/跳过为 0”会放过两种假绿——
+    # 案例被静默少跑（total=2 全过），以及状态写成未知值（total=3 但只 2 个通过）。
+    problems = []
+    if proc.returncode != 0:
+        problems.append(f"退出码 {proc.returncode}")
+    if payload.get("verdict") != "passed":
+        problems.append(f"verdict={payload.get('verdict')}")
+    if payload.get("ok") is not True:
+        problems.append("ok≠true")
+    if skipped or failed:
+        problems.append(f"跳过 {skipped} / 失败 {failed}")
+    if total < expected:
+        problems.append(f"只跑了 {total} 个案例（应 ≥ {expected}）")
+    if passed != total:
+        problems.append(f"通过数 {passed} ≠ 总数 {total}")
+
+    detail = f"{passed}/{total} 通过，失败 {failed}，跳过 {skipped}（应 ≥ {expected} 条）"
+    if failed:
+        bad = [c.get("name", "?") for c in payload.get("cases", []) if c.get("status") == "失败"]
+        detail += "；失败：" + "、".join(bad[:4])
+    if problems:
+        detail += "；未过：" + "，".join(problems)
+    return (not problems), detail
 
 
 def check_scope(task: dict, cwd: Path) -> tuple[bool, str]:
