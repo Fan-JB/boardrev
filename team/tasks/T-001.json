@@ -1,9 +1,10 @@
 {
   "id": "T-001",
-  "title": "reproduce.py 支持 --json，闸门不再依赖中文文案",
-  "why": "team.py 的 cases 闸门现在靠匹配「全部通过」四个字，输出文案一改就误判成 FAIL；机器判定必须机器可读",
+  "title": "reproduce.py 支持 --json，闸门改用机器可读结果",
+  "why": "team.py 的 cases 闸门靠匹配「全部通过」四个字，输出文案一改就误判；机器判定必须机器可读。这条同时改 reproduce.py（产出 JSON）和 team.py（改读 JSON）",
   "allow": [
     "scripts/reproduce.py",
+    "scripts/team.py",
     "tests/test_reproduce.py"
   ],
   "frozen": [
@@ -25,6 +26,6 @@
   "min_tests": 149,
   "min_adversary": 1,
   "base": "HEAD",
-  "created": "2026-12-10 14:44:45",
+  "created": "2026-12-10 14:49:37",
   "owner": ""
 }
