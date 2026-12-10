@@ -1,0 +1,31 @@
+{
+  "id": "T-003",
+  "title": "已提交的重命名让 frozen 漏判：diff 用 --no-renames",
+  "why": "T-002 验收残留：git diff --name-only 对已提交的重命名只报新路径，把冻结区文件改名搬进 allow 路径后，frozen 看不见旧路径。这是四项闸门里最后一个已知的 fail-open",
+  "allow": [
+    "scripts/team.py",
+    "tests/test_team.py"
+  ],
+  "frozen": [
+    "tests/cases/*/expected/**",
+    "tests/cases/*/input/**",
+    "vendor/**",
+    "vendor",
+    "交接/**",
+    "交接",
+    "team/tasks/**",
+    "team/tasks"
+  ],
+  "verify": [
+    "python scripts/team.py check T-003"
+  ],
+  "needs": [
+    "adversary"
+  ],
+  "min_tests": 171,
+  "min_cases": 3,
+  "min_adversary": 1,
+  "base": "8578a80be352cbacb9ac236d6c6832e532202743",
+  "created": "2026-12-10 15:17:05",
+  "owner": ""
+}
