@@ -475,7 +475,38 @@ def cmd_new(args: argparse.Namespace) -> int:
                 print(f"worktree 创建失败：{(proc.stderr or proc.stdout).strip()[:400]}")
                 return 1
             print(f"worktree 已建：{wt}  （分支 {branch}，基线 {args.base}）")
+        provision_worktree(wt)
     return 0
+
+
+def provision_worktree(wt: Path) -> None:
+    """把主检出的 vendor/ 以目录联结挂进 worktree。
+
+    `vendor/` 被 .gitignore 排除，不会随 worktree 一起出现；但 `tests/test_desktop.py`
+    和两个案例都按 `<repo>/vendor/easyeda-eprj3-skill` 找官方工具。不挂进来，
+    worktree 里必然少 4 个用例、跳 2 个案例。
+    """
+    target = PRIMARY / "vendor"
+    link = wt / "vendor"
+    if not target.is_dir() or link.exists():
+        return
+    ok = False
+    if os.name == "nt":
+        proc = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        ok = proc.returncode == 0
+    else:
+        try:
+            link.symlink_to(target, target_is_directory=True)
+            ok = True
+        except OSError:
+            ok = False
+    print(f"vendor 联结：{'已挂到 ' + str(link) if ok else '挂载失败，闸门将用 BOARDREV_EPRJ3_SKILL 兜底'}")
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
