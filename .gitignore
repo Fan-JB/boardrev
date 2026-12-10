@@ -14,6 +14,9 @@ exports/
 *.log
 build/
 
+# 多 Agent 团队：每个任务一个隔离工作区
+.worktrees/
+
 # 外部依赖：官方 easyeda-eprj3-skill，用 scripts/fetch-official.cmd 拉到本地
 vendor/
 
