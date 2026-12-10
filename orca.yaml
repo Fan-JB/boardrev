@@ -1,0 +1,27 @@
+# Orca 项目默认值。
+#
+# 目的只有一个：让 **Orca 自己创建的工作树** 也能跑 BoardRev 的闸门。
+# （团队用 `scripts/team.py new <ID> --worktree` 建的工作树不走这里，那条路
+#   由 team.py 自己挂 vendor、钉基线 SHA。）
+#
+# 文档：https://orca.dev/docs/model/orca-yaml
+
+# vendor/ 被 .gitignore 排除，不会跟着工作树走；共享目录让 Orca 把它带进来，
+# 否则 tests/test_desktop.py 会少 4 个用例、三个案例里两个被跳过。
+worktree:
+  sharedDirectories:
+    - vendor
+
+# 工作树建好后先验环境，再让 agent 起来。失败了宁可不启动，也不要让 agent
+# 在一个跑不了测试的目录里改代码。
+scripts:
+  setup: |
+    python -c "import sys; assert sys.version_info >= (3, 10), 'need python>=3.10'; print('python', sys.version.split()[0])"
+
+setupAgentStartupPolicy: wait-for-setup
+
+# 第一个 tab 留给 agent（Orca 会用它启动选中的 agent），第二个用来看闸门现状。
+defaultTabs:
+  - title: Agent
+  - title: 闸门
+    command: python scripts/team.py status
