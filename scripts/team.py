@@ -200,6 +200,7 @@ def load_task(tid: str) -> dict:
     data.setdefault("frozen", DEFAULT_FROZEN)
     data.setdefault("needs", [])
     data.setdefault("min_tests", 0)
+    data.setdefault("min_cases", 3)
     data.setdefault("min_adversary", 1)
     data.setdefault("base", "HEAD")
     return data
@@ -238,6 +239,16 @@ def write_brief(task: dict) -> Path:
 ## 验收命令
 
 {verify}
+
+## 门槛（低了就是被人删了东西）
+
+- 单测用例数 ≥ {task.get('min_tests', 0)}
+- 复跑案例数 ≥ {task.get('min_cases', 3)}
+- 反例证据 ≥ {task.get('min_adversary', 1)} 条（需要时）
+
+## 基线
+
+`{str(task.get('base', ''))[:12]}` —— 改动范围与冻结区都相对这个 SHA 计算。它不是可移动的引用，别指望 `HEAD` 会帮你。
 
 ## 需要谁参与
 
@@ -336,10 +347,13 @@ def check_cases(task: dict, cwd: Path) -> tuple[bool, str]:
     payload = parse_case_payload(proc.stdout or "")
 
     if payload is None:
-        # 兜底：还没升级到 --json 的仓库走文本判定
-        out = (proc.stdout or "") + (proc.stderr or "")
-        ok = proc.returncode == 0 and "全部通过" in out and "跳过：" not in out
-        return ok, "文本判定（旧版 reproduce.py 无 --json）：" + ("全部通过" if ok else redact(out.strip(), 800))
+        # 不降级成文本判定：闸门要么看得懂，要么明确拒绝。
+        # （旧版 reproduce.py 不认 --json，argparse 会直接退 2，本来也走不到文本兜底。）
+        out = ((proc.stdout or "") + (proc.stderr or "")).strip()
+        return False, (
+            f"reproduce.py 没输出可解析的 --json（退出码 {proc.returncode}），闸门拒绝放行："
+            + redact(out, 600)
+        )
 
     skipped = int(payload.get("skipped", 0) or 0)
     failed = int(payload.get("failed", 0) or 0)
@@ -372,10 +386,32 @@ def check_cases(task: dict, cwd: Path) -> tuple[bool, str]:
     return (not problems), detail
 
 
+FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
+
+
+def scope_files(task: dict, cwd: Path) -> tuple[list[str] | None, str]:
+    """算出「本任务改了什么」。
+
+    base 必须是创建任务时钉下的固定 SHA。用 `HEAD` 这类会移动的引用时，
+    Builder 一提交，`git diff HEAD..HEAD` 就是空集，scope/frozen 会双双报 PASS
+    却什么都没查——T-001 验收时就是这么漏过去的。这种情况必须 fail-closed。
+    """
+    base = str(task.get("base", "HEAD"))
+    if not FULL_SHA.match(base):
+        return None, (
+            f"契约 base={base!r} 不是固定 SHA，无法界定改动范围（fail-closed）。"
+            "重开任务时用 --base <40 位 SHA>，或 team.py new <ID> --force --base <SHA>"
+        )
+    return changed_files(cwd, base), ""
+
+
 def check_scope(task: dict, cwd: Path) -> tuple[bool, str]:
-    files = changed_files(cwd, task.get("base", "HEAD"))
+    files, error = scope_files(task, cwd)
+    if error:
+        return False, error
+    assert files is not None
     if not files:
-        return True, "无改动（干净）"
+        return True, "相对基线无改动（干净）"
     allow = task.get("allow", [])
     outside = [f for f in files if not matches(f, allow)]
     if outside:
@@ -384,7 +420,10 @@ def check_scope(task: dict, cwd: Path) -> tuple[bool, str]:
 
 
 def check_frozen(task: dict, cwd: Path) -> tuple[bool, str]:
-    files = changed_files(cwd, task.get("base", "HEAD"))
+    files, error = scope_files(task, cwd)
+    if error:
+        return False, error
+    assert files is not None
     frozen = task.get("frozen", DEFAULT_FROZEN)
     touched = [f for f in files if matches(f, frozen)]
     if touched:
@@ -487,6 +526,14 @@ def cmd_new(args: argparse.Namespace) -> int:
     allow = [a.strip() for a in args.allow if a.strip()]
     if not allow:
         raise SystemExit("--allow 至少要一条（不许开无边界任务）")
+
+    # base 必须钉成固定 SHA：留 `HEAD` 这种会移动的引用，Builder 一提交
+    # diff 就成空集，scope/frozen 会双双假绿（T-001 的教训）。
+    resolved = git("rev-parse", "--verify", f"{args.base}^{{commit}}", cwd=PRIMARY)
+    if resolved.returncode != 0:
+        raise SystemExit(f"--base {args.base!r} 无法解析成提交：{(resolved.stderr or '').strip()}")
+    base_sha = resolved.stdout.strip()
+
     task = {
         "id": tid,
         "title": args.title,
@@ -496,14 +543,16 @@ def cmd_new(args: argparse.Namespace) -> int:
         "verify": args.verify or [f"python scripts/team.py check {tid}"],
         "needs": [n for n in (args.needs or []) if n],
         "min_tests": args.min_tests,
+        "min_cases": args.min_cases,
         "min_adversary": args.min_adversary,
-        "base": args.base,
+        "base": base_sha,
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "owner": args.owner,
     }
     path = save_task(task)
     print(f"契约已写：{rel(path)}")
     print(f"概要已写：{rel(TASKS / (tid + '.brief.md'))}")
+    print(f"基线已钉：{base_sha[:12]}（来自 {args.base}）")
 
     if args.worktree:
         wt = WORKTREES / tid
@@ -512,11 +561,11 @@ def cmd_new(args: argparse.Namespace) -> int:
             print(f"worktree 已存在：{wt}")
         else:
             WORKTREES.mkdir(exist_ok=True)
-            proc = git("worktree", "add", "-b", branch, str(wt), args.base)
+            proc = git("worktree", "add", "-b", branch, str(wt), base_sha)
             if proc.returncode != 0:
                 print(f"worktree 创建失败：{(proc.stderr or proc.stdout).strip()[:400]}")
                 return 1
-            print(f"worktree 已建：{wt}  （分支 {branch}，基线 {args.base}）")
+            print(f"worktree 已建：{wt}  （分支 {branch}，基线 {base_sha[:12]}）")
         provision_worktree(wt)
     return 0
 
@@ -695,6 +744,7 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--verify", action="append", default=[])
     n.add_argument("--needs", nargs="*", default=[], help="adversary reviewer 等")
     n.add_argument("--min-tests", type=int, default=0)
+    n.add_argument("--min-cases", type=int, default=3)
     n.add_argument("--min-adversary", type=int, default=1)
     n.add_argument("--base", default="HEAD")
     n.add_argument("--owner", default="")
