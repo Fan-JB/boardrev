@@ -17,11 +17,10 @@
 
 ## 1. 装 Orca
 
-```powershell
-# Windows 安装包
-Invoke-WebRequest -Uri https://github.com/stablyai/orca/releases/latest/download/orca-windows-setup.exe -OutFile "$env:TEMP\orca-setup.exe"
-Start-Process "$env:TEMP\orca-setup.exe"
-```
+主入口是 releases 页（本机用 HEAD 请求直接命中 `latest/download/orca-windows-setup.exe` 时超时，没验证成功，所以别把那条直链当唯一路径）：
+
+- https://github.com/stablyai/orca/releases/latest —— 下 `orca-windows-setup.exe`
+- 或官网 https://orca.dev/download
 
 装完**先锁版本**：Orca 自述「每天发版」，1.25 万个 open issue 里相当一部分是快速迭代造成的。在你跑通第一轮之前不要升级。
 
