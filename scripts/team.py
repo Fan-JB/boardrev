@@ -160,6 +160,17 @@ def redact(text: str, limit: int = 4000) -> str:
     return text if len(text) <= limit else text[-limit:]
 
 
+def rel(path: Path | str) -> str:
+    """相对主检出显示路径；在 worktree 里跑时 ROOT ≠ PRIMARY，不能假设前缀一致。"""
+    p = Path(path).resolve()
+    for base in (PRIMARY, ROOT):
+        try:
+            return p.relative_to(base).as_posix()
+        except ValueError:
+            continue
+    return str(p)
+
+
 # --------------------------------------------------------------------------- #
 # 任务契约
 # --------------------------------------------------------------------------- #
@@ -170,7 +181,7 @@ def task_path(tid: str) -> Path:
 def load_task(tid: str) -> dict:
     path = task_path(tid)
     if not path.is_file():
-        raise SystemExit(f"找不到任务契约：{path.relative_to(ROOT)}\n先运行 python scripts/team.py new {tid} ...")
+        raise SystemExit(f"找不到任务契约：{rel(path)}\n先运行 python scripts/team.py new {tid} ...")
     data = json.loads(path.read_text(encoding="utf-8"))
     data.setdefault("id", tid)
     data.setdefault("frozen", DEFAULT_FROZEN)
@@ -327,7 +338,7 @@ def check_adversary(task: dict) -> tuple[bool, str]:
     folder = EVIDENCE / task["id"] / "adversary"
     items = sorted(folder.glob("E-*.json")) if folder.is_dir() else []
     if len(items) < int(task.get("min_adversary", 1) or 1):
-        return False, f"反例证据不足：找到 {len(items)} 条，至少 {task.get('min_adversary', 1)} 条（{folder.relative_to(ROOT)}）"
+        return False, f"反例证据不足：找到 {len(items)} 条，至少 {task.get('min_adversary', 1)} 条（{rel(folder)}）"
     bad = []
     for item in items:
         try:
@@ -431,8 +442,8 @@ def cmd_new(args: argparse.Namespace) -> int:
         "owner": args.owner,
     }
     path = save_task(task)
-    print(f"契约已写：{path.relative_to(ROOT)}")
-    print(f"概要已写：{(TASKS / (tid + '.brief.md')).relative_to(ROOT)}")
+    print(f"契约已写：{rel(path)}")
+    print(f"概要已写：{rel(TASKS / (tid + '.brief.md'))}")
 
     if args.worktree:
         wt = WORKTREES / tid
@@ -455,7 +466,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     node = shutil.which("node")
     print(f"node        {node or '（未找到）'}")
     tool = ROOT / "vendor" / "easyeda-eprj3-skill" / "scripts" / "build.js"
-    print(f"官方工具    {'在' if tool.is_file() else '缺失（案例 1/2 会跳过）'}：{tool.relative_to(ROOT)}")
+    print(f"官方工具    {'在' if tool.is_file() else '缺失（案例 1/2 会跳过）'}：{rel(tool)}")
     print(f"任务契约    {len(list(TASKS.glob('*.json')))} 份")
     wt = git("worktree", "list", "--porcelain")
     print(f"worktree    {len([l for l in wt.stdout.splitlines() if l.startswith('worktree ')])} 个")
@@ -530,7 +541,7 @@ def cmd_status(args: argparse.Namespace) -> int:
             lines.append("| " + " | ".join(str(c) for c in r) + " |")
         lines.append("")
         STATE.write_text("\n".join(lines), encoding="utf-8")
-        print(f"已写入 {STATE.relative_to(ROOT)}")
+        print(f"已写入 {rel(STATE)}")
     return 0
 
 
@@ -547,7 +558,7 @@ def cmd_receipt(args: argparse.Namespace) -> int:
         entry += "证据：\n" + "\n".join(f"- `{e}`" for e in args.evidence) + "\n\n"
     with path.open("a", encoding="utf-8") as fh:
         fh.write(header + entry)
-    print(f"回执已追加：{path.relative_to(ROOT)}")
+    print(f"回执已追加：{rel(path)}")
     return 0
 
 
@@ -574,7 +585,7 @@ def cmd_adversary(args: argparse.Namespace) -> int:
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
     (folder / f"{stem}.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"反例已记录：{(folder / (stem + '.json')).relative_to(ROOT)}")
+    print(f"反例已记录：{rel(folder / (stem + '.json'))}")
     return 0
 
 
