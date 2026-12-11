@@ -2,6 +2,9 @@
 
 from abc import ABC, abstractmethod
 from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
 
 from .models import BomPlan, GateResult, GateStatus, ProductContract
 
@@ -13,12 +16,37 @@ class Gate(ABC):
 
 
 class ErcDrcGate(Gate):
-    def __init__(self, command: tuple[str, ...] | None = None):
+    def __init__(self, command: tuple[str, ...] | None = None, *, native_erc: Path | None = None):
         self.command = command
+        self.native_erc = native_erc
 
     def evaluate(self, contract, bom):
-        return GateResult("erc_drc", GateStatus.UNVERIFIABLE,
-                          "ERC/DRC requires an external tool and its results.", {})
+        if self.native_erc is None:
+            return GateResult("erc_drc", GateStatus.UNVERIFIABLE,
+                              "ERC/DRC requires an external tool and its results.", {})
+
+        source = self.native_erc.read_bytes()
+        evidence = json.loads(source.decode("utf-8"))
+        if not isinstance(evidence, dict) or evidence.get("ok") is not True:
+            raise ValueError("Native ERC evidence requires a successful JLCEDA invoke.")
+        value = evidence.get("value")
+        if not isinstance(value, dict) or not isinstance(value.get("result"), list):
+            raise ValueError("Native ERC evidence requires a structured result array.")
+        counts = {"fatalError": 0, "error": 0, "warn": 0}
+        for violation in value["result"]:
+            if not isinstance(violation, dict) or not isinstance(violation.get("type"), str):
+                raise ValueError("Native ERC violations require a severity.")
+            severity = violation["type"]
+            if severity not in counts:
+                raise ValueError(f"Unknown native ERC severity: {severity}")
+            counts[severity] += 1
+        failed = any(counts.values())
+        message = ("JLCEDA schematic ERC reported violations in strict mode." if failed
+                   else "JLCEDA schematic ERC returned no violations. PCB DRC evidence is required.")
+        message += f" Source {self.native_erc.name}, SHA-256 {hashlib.sha256(source).hexdigest()}."
+        return GateResult("erc_drc", GateStatus.FAIL if failed else GateStatus.UNVERIFIABLE,
+                          message, {"erc_fatal_errors": counts["fatalError"],
+                                    "erc_errors": counts["error"], "erc_warnings": counts["warn"]})
 
 
 class BomCostGate(Gate):

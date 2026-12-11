@@ -88,7 +88,7 @@ def run_stage(args):
         return asdict(load_bom(proposal))
 
     bom = load_bom(read_json(args.bom))
-    gates = (ErcDrcGate(), BomCostGate(), PowerBudgetGate(), DfmGate())
+    gates = (ErcDrcGate(native_erc=args.native_erc), BomCostGate(), PowerBudgetGate(), DfmGate())
     return render_evidence(EvidencePack(contract.name, tuple(gate.evaluate(contract, bom) for gate in gates)))
 
 
@@ -101,6 +101,8 @@ def main(argv=None):
         subparser.add_argument("--contract", type=Path, required=True)
         if command == "gate":
             subparser.add_argument("--bom", type=Path, required=True)
+            subparser.add_argument("--native-erc", type=Path,
+                                   help="Raw JLCEDA invoke JSON containing strict schematic ERC results")
     review_parser = commands.add_parser("review")
     review_parser.add_argument("--contract", type=Path, required=True)
     review_parser.add_argument("--evidence", type=Path, required=True)
@@ -114,7 +116,7 @@ def main(argv=None):
         if args.command == "report":
             run(args)
             return
-        inputs = (getattr(args, name, None) for name in ("contract", "bom", "evidence"))
+        inputs = (getattr(args, name, None) for name in ("contract", "bom", "evidence", "native_erc"))
         for source in inputs:
             if source is not None and (
                 source.resolve() == args.out.resolve()

@@ -92,6 +92,36 @@ class StudioTests(unittest.TestCase):
         result = ErcDrcGate(("nonexistent-tool",)).evaluate(self.contract, self.bom)
         self.assertEqual(result.status, GateStatus.UNVERIFIABLE)
 
+    def test_native_erc_gate_distinguishes_strict_failures_from_missing_pcb_drc(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "erc.json"
+            gate = ErcDrcGate(native_erc=path)
+            for violations, expected in (
+                ([], GateStatus.UNVERIFIABLE),
+                ([{"type": "warn"}], GateStatus.FAIL),
+                ([{"type": "fatalError"}, {"type": "error"}], GateStatus.FAIL),
+            ):
+                with self.subTest(violations=violations):
+                    path.write_text(json.dumps({"ok": True, "value": {"result": violations}}),
+                                    encoding="utf-8")
+                    result = gate.evaluate(self.contract, self.bom)
+                    self.assertEqual(result.status, expected)
+                    self.assertEqual(sum(result.metrics.values()), len(violations))
+
+    def test_native_erc_gate_rejects_incomplete_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "erc.json"
+            gate = ErcDrcGate(native_erc=path)
+            for payload in (
+                {"ok": False, "value": {"result": []}},
+                {"ok": True, "value": {"result": False}},
+                {"ok": True, "value": {"result": [{"type": "unknown"}]}},
+            ):
+                with self.subTest(payload=payload):
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        gate.evaluate(self.contract, self.bom)
+
     def test_dfm_three_states(self):
         contract = replace(self.contract, max_board_size_mm=(50, 75))
         gate = DfmGate()
