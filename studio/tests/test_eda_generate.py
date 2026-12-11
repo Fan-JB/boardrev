@@ -74,6 +74,29 @@ class EdaGenerateTests(unittest.TestCase):
             generate(self.spec, self.output)
         self.assertEqual(original.read_bytes(), b"existing project")
 
+    def test_embeds_a_matching_footprint_for_each_device(self):
+        generate(self.spec, self.output)
+        parts = {part["ref"]: part for part in self.spec["components"]}
+        seen = set()
+        for path in self.output.rglob("*.esch2"):
+            docs = documents(path)
+            page = next(reversed(docs.values()))
+            for kind, record_id, _ in page:
+                if kind != "COMPONENT":
+                    continue
+                values = attrs(page, record_id)
+                if "Global Net Name" in values:
+                    continue
+                ref = values["Designator"]
+                part = parts[ref]
+                device = docs[values["Device"]][0][2]["attributes"]
+                self.assertEqual(device["Supplier Part"], part["lcsc"])
+                footprint = docs[device["Footprint"]]
+                self.assertEqual({pad["num"] for kind, _, pad in footprint
+                                  if kind == "PAD" and pad.get("num")}, set(part["pins"]))
+                seen.add(ref)
+        self.assertEqual(seen, set(parts))
+
     def test_emitted_symbol_pins_resolve_to_expected_nets(self):
         generate(self.spec, self.output)
         actual = {}

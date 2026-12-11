@@ -27,7 +27,9 @@ def load_contract(path):
 
 
 def load_bom(data):
-    items = tuple(BomItem(**item) for item in data["items"])
+    evidence_fields = {"price_status", "price_source", "parts", "external_item"}
+    items = tuple(BomItem(**{key: value for key, value in item.items()
+                            if key not in evidence_fields}) for item in data["items"])
     return BomPlan(**(data | {"items": items}))
 
 

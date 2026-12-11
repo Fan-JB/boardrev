@@ -77,6 +77,7 @@ def compact(value):
 
 class Document:
     def __init__(self, kind, uuid):
+        self.kind = kind
         self.uuid = uuid
         body = dict(docType=kind, uuid=uuid, client=uid("studio"), updateTime=0,
                     version="0", editVersion="2.3.0", user={})
@@ -97,7 +98,7 @@ class Document:
                         zIndex=len(self.lines), **extra)
 
 
-def library(namespace, title, designator, pins, port=False):
+def library(namespace, title, designator, pins, port=False, mapping=None):
     symbol = Document("SYMBOL", uid(namespace, "symbol"))
     device = Document("DEVICE", uid(namespace, "device"))
     part_id = "pid" + uid(namespace, "part")
@@ -138,7 +139,21 @@ def library(namespace, title, designator, pins, port=False):
         attributes["Global Net Name"] = title
     else:
         attributes["Designator"] = designator
-    device.add("META", "META", title=title, tags=[], images=[], source="", attributes=attributes)
+    source = ""
+    if mapping:
+        source = mapping["source"]
+        attributes.update({
+            "Footprint": mapping["footprint"],
+            "FootprintName": compact(dict(name=mapping["package"], uuid=mapping["footprint"],
+                                          source=mapping["footprint_source"])),
+            "Manufacturer Part": mapping["model"],
+            "Supplier Footprint": mapping["package"],
+            "Supplier": "LCSC",
+            "Supplier Part": mapping["lcsc"],
+            "Add into BOM": "yes",
+            "Convert to PCB": "yes",
+        })
+    device.add("META", "META", title=title, tags=[], images=[], source=source, attributes=attributes)
     return symbol, device, part_id, endpoints
 
 
@@ -165,11 +180,12 @@ def place(page, symbol, device, part_id, x, y, title, ref=None, side=-1):
     return comp
 
 
-def render_sheet(schematic_id, sheet_id, title, parts, assigned, cross_sheet):
+def render_sheet(schematic_id, sheet_id, title, parts, assigned, cross_sheet, catalog):
     page = Document("SCH_PAGE", sheet_id)
     page.add("META", "META", title=title, schematic=schematic_id, source="", zIndex=1)
     page.add("CANVAS", "CANVAS", originX=0, originY=0, yAxisDirection="up")
     documents = []
+    footprints = {}
     ports = {}
     row_y = -80
     for offset in range(0, len(parts), 4):
@@ -177,8 +193,13 @@ def render_sheet(schematic_id, sheet_id, title, parts, assigned, cross_sheet):
         for column, part in enumerate(row):
             x = 230 + 520 * column
             ref, value = part["ref"], part["value"]
+            mapping = catalog["parts"][part["lcsc"]] if "lcsc" in part else None
+            if mapping:
+                footprint = mapping["footprint"]
+                footprints[footprint] = catalog["documents"][footprint]
             symbol, device, part_id, endpoints = library(
-                uid(sheet_id, ref), value, re.sub(r"[0-9]+$", "?", ref), part["pins"])
+                uid(sheet_id, ref), value, re.sub(r"[0-9]+$", "?", ref), part["pins"],
+                mapping=mapping)
             documents.extend((symbol, device))
             comp = place(page, symbol, device, part_id, x, row_y, value, ref)
             for number, (dx, dy, pin_id, side) in endpoints.items():
@@ -202,11 +223,23 @@ def render_sheet(schematic_id, sheet_id, title, parts, assigned, cross_sheet):
                     page.attr(wire, "NET", net, end_x + side * 5, y,
                               "RIGHT_MIDDLE" if side < 0 else "LEFT_MIDDLE")
         row_y -= 20 * max(pin_rows(part["pins"]) for part in row) + 75
-    return "".join(line for doc in (*documents, page) for line in doc.lines)
+    symbols = "".join(line for doc in documents if doc.kind == "SYMBOL" for line in doc.lines)
+    devices = "".join(line for doc in documents if doc.kind == "DEVICE" for line in doc.lines)
+    return symbols + "".join(footprints.values()) + devices + "".join(page.lines)
 
 
 def generate(spec, output):
     project, sheets, assigned, cross_sheet = read_spec(spec)
+    catalog = {}
+    if any("lcsc" in part for parts in sheets.values() for part in parts):
+        catalog = json.loads(Path(__file__).with_name("footprints.json").read_text(encoding="utf-8"))
+        for parts in sheets.values():
+            for part in parts:
+                if "lcsc" not in part:
+                    continue
+                mapping = catalog["parts"].get(field(part, "lcsc", str))
+                if mapping is None or set(part["pins"]) != set(mapping["pads"]):
+                    raise ValueError(f'{part["ref"]}: no matching footprint for {part["lcsc"]}')
     board, schematic = uid(project, "board"), uid(project, "schematic")
     folder = Path("sch") / "Schematic1"
     profile = dict(boards={board: dict(uuid=board, title="Board1", zIndex=1)},
@@ -223,7 +256,7 @@ def generate(spec, output):
         profile["sheets"][sheet_id] = dict(uuid=sheet_id, title=title, schematic_uuid=schematic,
                                           zIndex=index, source="", version="0", updateTime=0)
         files[folder / f"{title}.esch2"] = render_sheet(
-            schematic, sheet_id, title, parts, assigned, cross_sheet)
+            schematic, sheet_id, title, parts, assigned, cross_sheet, catalog)
     index_file = Path(f"{project}.eprj3")
     default_sheet = next(iter(profile["sheets"]))
     files[index_file] = json.dumps(dict(name=project, format="folder", profile=profile,

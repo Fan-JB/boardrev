@@ -1,52 +1,358 @@
 {
   "items": [
     {
-      "name": "ESP32-C3",
+      "name": "ESP32-C3-MINI-1-N4",
       "quantity": 1,
       "unit_cost_cny": 12,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified",
+      "parts": [
+        {
+          "ref": "U4",
+          "model": "ESP32-C3-MINI-1-N4",
+          "lcsc": "C2838502",
+          "footprint": "WIFIM-SMD_ESP32-C3-MINI-1",
+          "price_status": "UNVERIFIABLE"
+        }
+      ]
     },
     {
-      "name": "SHT30",
+      "name": "Adafruit SHT31-D breakout and board header",
       "quantity": 1,
       "unit_cost_cny": 12,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified",
+      "parts": [
+        {
+          "ref": "U5",
+          "model": "B-2100S04P-A110",
+          "lcsc": "C124378",
+          "footprint": "HDR-TH_4P-P2.54-V-M",
+          "price_status": "UNVERIFIABLE"
+        }
+      ],
+      "external_item": {
+        "model": "Adafruit 2857",
+        "lcsc": null,
+        "source": "https://www.adafruit.com/product/2857"
+      }
     },
     {
-      "name": "2.13-inch e-paper",
+      "name": "Waveshare 2.13inch e-Paper HAT and board header",
       "quantity": 1,
       "unit_cost_cny": 32,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified",
+      "parts": [
+        {
+          "ref": "J3",
+          "model": "FG-PZ2.54-01-08P",
+          "lcsc": "C42391441",
+          "footprint": "HDR-TH_8P-P2.54-V-M",
+          "price_status": "UNVERIFIABLE"
+        }
+      ],
+      "external_item": {
+        "model": "2.13inch e-Paper HAT",
+        "lcsc": null,
+        "source": "https://www.waveshare.com/2.13inch-e-paper-hat.htm"
+      }
     },
     {
-      "name": "TP4056",
+      "name": "TP4056-42-ESOP8",
       "quantity": 1,
       "unit_cost_cny": 2,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified",
+      "parts": [
+        {
+          "ref": "U1",
+          "model": "TP4056-42-ESOP8",
+          "lcsc": "C16581",
+          "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
+          "price_status": "UNVERIFIABLE"
+        }
+      ]
     },
     {
-      "name": "DW01",
+      "name": "DW01A",
       "quantity": 1,
       "unit_cost_cny": 1,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified",
+      "parts": [
+        {
+          "ref": "U2",
+          "model": "DW01A",
+          "lcsc": "C2927799",
+          "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
+          "price_status": "UNVERIFIABLE"
+        }
+      ]
     },
     {
-      "name": "LDO",
+      "name": "HT7833",
       "quantity": 1,
       "unit_cost_cny": 2,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified",
+      "parts": [
+        {
+          "ref": "U3",
+          "model": "HT7833",
+          "lcsc": "C164106",
+          "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
+          "price_status": "UNVERIFIABLE"
+        }
+      ]
     },
     {
-      "name": "2000 mAh battery",
+      "name": "2000 mAh 1S Li-ion cell (model unverified)",
       "quantity": 1,
       "unit_cost_cny": 25,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified"
     },
     {
-      "name": "Miscellaneous",
+      "name": "Connectors, passives, 8205A and switches (group estimate)",
       "quantity": 1,
       "unit_cost_cny": 10,
-      "hand_solderable": null
+      "hand_solderable": null,
+      "price_status": "UNVERIFIABLE",
+      "price_source": "W3/W4 planning estimate, current CNY checkout price unverified",
+      "parts": [
+        {
+          "ref": "J1",
+          "model": "TYPE-C-31-M-12",
+          "lcsc": "C165948",
+          "footprint": "USB-C_SMD-TYPE-C-31-M-12_1",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R1",
+          "model": "0603WAF5101T5E",
+          "lcsc": "C23186",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R2",
+          "model": "0603WAF5101T5E",
+          "lcsc": "C23186",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C1",
+          "model": "CL10A106KP8NNNC",
+          "lcsc": "C19702",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R3",
+          "model": "0603WAF4701T5E",
+          "lcsc": "C23162",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "D1",
+          "model": "KT-0603R",
+          "lcsc": "C2286",
+          "footprint": "LED-SMD_L1.6-W0.8-R-RD",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R4",
+          "model": "0603WAF2201T5E",
+          "lcsc": "C4190",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "J2",
+          "model": "B-2100S02P-A110",
+          "lcsc": "C124375",
+          "footprint": "HDR-TH_2P-P2.54-V-M-1",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "Q1",
+          "model": "8205A",
+          "lcsc": "C181100",
+          "footprint": "TSSOP-8_L4.4-W3.0-P0.65-LS6.4-BL",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R5",
+          "model": "0603WAF1000T5E",
+          "lcsc": "C22775",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R6",
+          "model": "0603WAF1001T5E",
+          "lcsc": "C21190",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C2",
+          "model": "CC0603KRX7R9BB104",
+          "lcsc": "C14663",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C3",
+          "model": "CL10A106KP8NNNC",
+          "lcsc": "C19702",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C4",
+          "model": "CL10A106KP8NNNC",
+          "lcsc": "C19702",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "J4",
+          "model": "B-2100S04P-A110",
+          "lcsc": "C124378",
+          "footprint": "HDR-TH_4P-P2.54-V-M",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R7",
+          "model": "0603WAF1002T5E",
+          "lcsc": "C25804",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C5",
+          "model": "CL10B105KA8NNNC",
+          "lcsc": "C29936",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "SW1",
+          "model": "B3F-1000",
+          "lcsc": "C93157",
+          "footprint": "KEY-TH_4P-L6.2-W6.2-P4.50-LS6.5",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R8",
+          "model": "0603WAF1002T5E",
+          "lcsc": "C25804",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "SW2",
+          "model": "B3F-1000",
+          "lcsc": "C93157",
+          "footprint": "KEY-TH_4P-L6.2-W6.2-P4.50-LS6.5",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R9",
+          "model": "0603WAF1002T5E",
+          "lcsc": "C25804",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R10",
+          "model": "0603WAF1002T5E",
+          "lcsc": "C25804",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R11",
+          "model": "0603WAF1003T5E",
+          "lcsc": "C25803",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "SW3",
+          "model": "B3F-1000",
+          "lcsc": "C93157",
+          "footprint": "KEY-TH_4P-L6.2-W6.2-P4.50-LS6.5",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R12",
+          "model": "0603WAF1004T5E",
+          "lcsc": "C22935",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R13",
+          "model": "0603WAF3303T5E",
+          "lcsc": "C23137",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C6",
+          "model": "CC0603KRX7R9BB104",
+          "lcsc": "C14663",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R14",
+          "model": "0603WAF4701T5E",
+          "lcsc": "C23162",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "R15",
+          "model": "0603WAF4701T5E",
+          "lcsc": "C23162",
+          "footprint": "R0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C7",
+          "model": "CC0603KRX7R9BB104",
+          "lcsc": "C14663",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C8",
+          "model": "CL10A106KP8NNNC",
+          "lcsc": "C19702",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        },
+        {
+          "ref": "C9",
+          "model": "CC0603KRX7R9BB104",
+          "lcsc": "C14663",
+          "footprint": "C0603",
+          "price_status": "UNVERIFIABLE"
+        }
+      ]
     }
   ],
   "board_layers": null,
