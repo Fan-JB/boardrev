@@ -13,7 +13,9 @@
           "model": "ESP32-C3-MINI-1-N4",
           "lcsc": "C2838502",
           "footprint": "WIFIM-SMD_ESP32-C3-MINI-1",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": false,
+          "hand_solder_basis": "ESP32-C3 module includes underside ground pads. Hand assembly method is unqualified."
         }
       ]
     },
@@ -30,7 +32,9 @@
           "model": "B-2100S04P-A110",
           "lcsc": "C124378",
           "footprint": "HDR-TH_4P-P2.54-V-M",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         }
       ],
       "external_item": {
@@ -52,7 +56,9 @@
           "model": "FG-PZ2.54-01-08P",
           "lcsc": "C42391441",
           "footprint": "HDR-TH_8P-P2.54-V-M",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         }
       ],
       "external_item": {
@@ -74,7 +80,9 @@
           "model": "TP4056-42-ESOP8",
           "lcsc": "C16581",
           "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-BL-EP",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": false,
+          "hand_solder_basis": "ESOP-8 exposed underside pad requires a qualified process beyond standard hand soldering."
         }
       ]
     },
@@ -91,7 +99,9 @@
           "model": "DW01A",
           "lcsc": "C2927799",
           "footprint": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         }
       ]
     },
@@ -108,7 +118,9 @@
           "model": "HT7833",
           "lcsc": "C164106",
           "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         }
       ]
     },
@@ -133,228 +145,292 @@
           "model": "TYPE-C-31-M-12",
           "lcsc": "C165948",
           "footprint": "USB-C_SMD-TYPE-C-31-M-12_1",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": null,
+          "hand_solder_basis": "Fine-pitch USB-C SMD contacts and shell tabs need manual process confirmation."
         },
         {
           "ref": "R1",
           "model": "0603WAF5101T5E",
           "lcsc": "C23186",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R2",
           "model": "0603WAF5101T5E",
           "lcsc": "C23186",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C1",
           "model": "CL10A106KP8NNNC",
           "lcsc": "C19702",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R3",
           "model": "0603WAF4701T5E",
           "lcsc": "C23162",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "D1",
           "model": "KT-0603R",
           "lcsc": "C2286",
           "footprint": "LED-SMD_L1.6-W0.8-R-RD",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R4",
           "model": "0603WAF2201T5E",
           "lcsc": "C4190",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "J2",
           "model": "B-2100S02P-A110",
           "lcsc": "C124375",
           "footprint": "HDR-TH_2P-P2.54-V-M-1",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "Q1",
           "model": "8205A",
           "lcsc": "C181100",
           "footprint": "TSSOP-8_L4.4-W3.0-P0.65-LS6.4-BL",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": null,
+          "hand_solder_basis": "0.65 mm TSSOP leads need manual confirmation of the drag-solder process."
         },
         {
           "ref": "R5",
           "model": "0603WAF1000T5E",
           "lcsc": "C22775",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R6",
           "model": "0603WAF1001T5E",
           "lcsc": "C21190",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C2",
           "model": "CC0603KRX7R9BB104",
           "lcsc": "C14663",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C3",
           "model": "CL10A106KP8NNNC",
           "lcsc": "C19702",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C4",
           "model": "CL10A106KP8NNNC",
           "lcsc": "C19702",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "J4",
           "model": "B-2100S04P-A110",
           "lcsc": "C124378",
           "footprint": "HDR-TH_4P-P2.54-V-M",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R7",
           "model": "0603WAF1002T5E",
           "lcsc": "C25804",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C5",
           "model": "CL10B105KA8NNNC",
           "lcsc": "C29936",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "SW1",
           "model": "B3F-1000",
           "lcsc": "C93157",
           "footprint": "KEY-TH_4P-L6.2-W6.2-P4.50-LS6.5",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R8",
           "model": "0603WAF1002T5E",
           "lcsc": "C25804",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "SW2",
           "model": "B3F-1000",
           "lcsc": "C93157",
           "footprint": "KEY-TH_4P-L6.2-W6.2-P4.50-LS6.5",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R9",
           "model": "0603WAF1002T5E",
           "lcsc": "C25804",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R10",
           "model": "0603WAF1002T5E",
           "lcsc": "C25804",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R11",
           "model": "0603WAF1003T5E",
           "lcsc": "C25803",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "SW3",
           "model": "B3F-1000",
           "lcsc": "C93157",
           "footprint": "KEY-TH_4P-L6.2-W6.2-P4.50-LS6.5",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R12",
           "model": "0603WAF1004T5E",
           "lcsc": "C22935",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R13",
           "model": "0603WAF3303T5E",
           "lcsc": "C23137",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C6",
           "model": "CC0603KRX7R9BB104",
           "lcsc": "C14663",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R14",
           "model": "0603WAF4701T5E",
           "lcsc": "C23162",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "R15",
           "model": "0603WAF4701T5E",
           "lcsc": "C23162",
           "footprint": "R0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C7",
           "model": "CC0603KRX7R9BB104",
           "lcsc": "C14663",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C8",
           "model": "CL10A106KP8NNNC",
           "lcsc": "C19702",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         },
         {
           "ref": "C9",
           "model": "CC0603KRX7R9BB104",
           "lcsc": "C14663",
           "footprint": "C0603",
-          "price_status": "UNVERIFIABLE"
+          "price_status": "UNVERIFIABLE",
+          "hand_solderable": true,
+          "hand_solder_basis": "Exposed 0603/SOT-23 joints or accessible through-hole joints."
         }
       ]
     }
   ],
-  "board_layers": null,
+  "board_layers": 2,
   "board_size_mm": null
 }

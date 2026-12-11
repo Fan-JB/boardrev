@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from studio.gates import BomCostGate, DfmGate, ErcDrcGate, PowerBudgetGate
-from studio.models import (BomItem, BomPlan, EvidencePack, GateResult, GateStatus,
+from studio.models import (BomItem, BomPart, BomPlan, EvidencePack, GateResult, GateStatus,
                            ProductContract)
 from studio.reviewer import contract_snapshot, review
 
@@ -134,6 +134,15 @@ class StudioTests(unittest.TestCase):
                          GateStatus.FAIL)
         unsuitable = replace(self.bom, items=(BomItem("module", 1, 1, False),))
         self.assertEqual(gate.evaluate(contract, unsuitable).status, GateStatus.FAIL)
+
+    def test_dfm_checks_components_within_a_priced_group(self):
+        parts = (BomPart("R1", True), BomPart("U1", False), BomPart("Q1"))
+        bom = BomPlan((BomItem("group", 1, 1, parts=parts),), 2)
+        result = DfmGate().evaluate(self.contract, bom)
+        self.assertEqual(result.status, GateStatus.FAIL)
+        self.assertIn("unsuitable for hand soldering: U1", result.message)
+        self.assertIn("hand-solder suitability: Q1", result.message)
+        self.assertNotIn("R1", result.message)
 
     def test_contract_snapshot_hashes_file_without_proposal(self):
         digest, summary = contract_snapshot(EXAMPLE)

@@ -147,6 +147,8 @@ def library(namespace, title, designator, pins, port=False, mapping=None):
             "FootprintName": compact(dict(name=mapping["package"], uuid=mapping["footprint"],
                                           source=mapping["footprint_source"])),
             "Manufacturer Part": mapping["model"],
+            "Manufacturer": mapping["manufacturer"],
+            "Comment": mapping["comment"],
             "Supplier Footprint": mapping["package"],
             "Supplier": "LCSC",
             "Supplier Part": mapping["lcsc"],

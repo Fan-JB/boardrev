@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from .gates import BomCostGate, DfmGate, ErcDrcGate, PowerBudgetGate
-from .models import BomItem, BomPlan, EvidencePack, GateResult, GateStatus, ProductContract
+from .models import BomItem, BomPart, BomPlan, EvidencePack, GateResult, GateStatus, ProductContract
 from .reviewer import contract_snapshot, render_markdown, render_review, review
 
 DEFAULT_REPORT_DIR = Path(r"D:\AI-Team-OS\runs\COMP-001\W3B")
@@ -28,8 +28,11 @@ def load_contract(path):
 
 def load_bom(data):
     evidence_fields = {"price_status", "price_source", "parts", "external_item"}
-    items = tuple(BomItem(**{key: value for key, value in item.items()
-                            if key not in evidence_fields}) for item in data["items"])
+    items = tuple(BomItem(
+        **{key: value for key, value in item.items() if key not in evidence_fields},
+        parts=tuple(BomPart(part["ref"], part.get("hand_solderable"))
+                    for part in item.get("parts", ())),
+    ) for item in data["items"])
     return BomPlan(**(data | {"items": items}))
 
 

@@ -24,11 +24,23 @@ def nonempty(name, value):
 
 
 @dataclass(frozen=True)
+class BomPart:
+    ref: str
+    hand_solderable: bool | None = None
+
+    def __post_init__(self):
+        nonempty("reference designator", self.ref)
+        if self.hand_solderable is not None and type(self.hand_solderable) is not bool:
+            raise ValueError("hand_solderable must be a boolean")
+
+
+@dataclass(frozen=True)
 class BomItem:
     name: str
     quantity: int
     unit_cost_cny: float
     hand_solderable: bool | None = None
+    parts: tuple[BomPart, ...] = ()
 
     def __post_init__(self):
         nonempty("name", self.name)
@@ -36,6 +48,8 @@ class BomItem:
         number("unit_cost_cny", self.unit_cost_cny)
         if self.hand_solderable is not None and type(self.hand_solderable) is not bool:
             raise ValueError("hand_solderable must be a boolean")
+        if not isinstance(self.parts, tuple) or not all(isinstance(part, BomPart) for part in self.parts):
+            raise ValueError("parts must be a tuple of BomPart")
 
     @property
     def cost_cny(self):

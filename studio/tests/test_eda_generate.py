@@ -91,6 +91,8 @@ class EdaGenerateTests(unittest.TestCase):
                 part = parts[ref]
                 device = docs[values["Device"]][0][2]["attributes"]
                 self.assertEqual(device["Supplier Part"], part["lcsc"])
+                self.assertTrue(device["Manufacturer"])
+                self.assertTrue(device["Comment"])
                 footprint = docs[device["Footprint"]]
                 self.assertEqual({pad["num"] for kind, _, pad in footprint
                                   if kind == "PAD" and pad.get("num")}, set(part["pins"]))

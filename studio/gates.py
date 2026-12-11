@@ -87,15 +87,24 @@ class DfmGate(Gate):
     def evaluate(self, contract, bom):
         failures = []
         missing = []
+        metrics = {}
         if bom.board_layers is None:
             missing.append("board layer count")
-        elif bom.board_layers > contract.max_board_layers:
-            failures.append("layer cap exceeded")
+        else:
+            metrics["planned_board_layers"] = bom.board_layers
+            if bom.board_layers > contract.max_board_layers:
+                failures.append("layer cap exceeded")
         if contract.hand_solder:
-            if any(item.hand_solderable is False for item in bom.items):
-                failures.append("BOM contains items unsuitable for hand soldering")
-            if any(item.hand_solderable is None for item in bom.items):
-                missing.append("hand-solder suitability")
+            assembly = [(part.ref, part.hand_solderable)
+                        for item in bom.items for part in item.parts]
+            assembly.extend((item.name, item.hand_solderable) for item in bom.items
+                            if not item.parts or item.hand_solderable is False)
+            unsuitable = [name for name, suitability in assembly if suitability is False]
+            unconfirmed = [name for name, suitability in assembly if suitability is None]
+            if unsuitable:
+                failures.append("unsuitable for hand soldering: " + ", ".join(unsuitable))
+            if unconfirmed:
+                missing.append("hand-solder suitability: " + ", ".join(unconfirmed))
         if contract.max_board_size_mm is not None:
             if bom.board_size_mm is None:
                 missing.append("board dimensions")
@@ -103,7 +112,10 @@ class DfmGate(Gate):
                      zip(bom.board_size_mm, contract.max_board_size_mm)):
                 failures.append("board dimensions exceed limit")
         if failures:
-            return GateResult("dfm", GateStatus.FAIL, ", ".join(failures), {})
+            message = ", ".join(failures)
+            if missing:
+                message += ". Missing " + ", ".join(missing)
+            return GateResult("dfm", GateStatus.FAIL, message, metrics)
         if missing:
-            return GateResult("dfm", GateStatus.UNVERIFIABLE, "Missing " + ", ".join(missing), {})
-        return GateResult("dfm", GateStatus.PASS, "Supplied planning data meets DFM rules.", {})
+            return GateResult("dfm", GateStatus.UNVERIFIABLE, "Missing " + ", ".join(missing), metrics)
+        return GateResult("dfm", GateStatus.PASS, "Supplied planning data meets DFM rules.", metrics)

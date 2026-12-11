@@ -24,7 +24,9 @@
         "B6",
         "B7",
         "B8"
-      ]
+      ],
+      "manufacturer": "韩国韩荣",
+      "comment": "TYPE-C-31-M-12"
     },
     "C16581": {
       "lcsc": "C16581",
@@ -43,7 +45,9 @@
         "7",
         "8",
         "9"
-      ]
+      ],
+      "manufacturer": "TOPPOWER(南京拓微)",
+      "comment": "TP4056-42-ESOP8"
     },
     "C2286": {
       "lcsc": "C2286",
@@ -55,7 +59,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "KENTO",
+      "comment": "KT-0603R"
     },
     "C124375": {
       "lcsc": "C124375",
@@ -67,7 +73,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "Ckmtw(灿科盟)",
+      "comment": "B-2100S02P-A110"
     },
     "C2927799": {
       "lcsc": "C2927799",
@@ -83,7 +91,9 @@
         "4",
         "5",
         "6"
-      ]
+      ],
+      "manufacturer": "YONGYUTAI(永裕泰)",
+      "comment": "DW01A"
     },
     "C181100": {
       "lcsc": "C181100",
@@ -101,7 +111,9 @@
         "6",
         "7",
         "8"
-      ]
+      ],
+      "manufacturer": "HKT(合科泰)",
+      "comment": "8205A"
     },
     "C164106": {
       "lcsc": "C164106",
@@ -116,7 +128,9 @@
         "3",
         "4",
         "5"
-      ]
+      ],
+      "manufacturer": "HOLTEK(合泰/盛群)",
+      "comment": "HT7833"
     },
     "C2838502": {
       "lcsc": "C2838502",
@@ -179,7 +193,9 @@
         "7",
         "8",
         "9"
-      ]
+      ],
+      "manufacturer": "ESPRESSIF(乐鑫)",
+      "comment": "ESP32-C3-MINI-1-N4"
     },
     "C124378": {
       "lcsc": "C124378",
@@ -193,7 +209,9 @@
         "2",
         "3",
         "4"
-      ]
+      ],
+      "manufacturer": "Ckmtw(灿科盟)",
+      "comment": "B-2100S04P-A110"
     },
     "C42391441": {
       "lcsc": "C42391441",
@@ -211,7 +229,9 @@
         "6",
         "7",
         "8"
-      ]
+      ],
+      "manufacturer": "FG(富港)",
+      "comment": "FG-PZ2.54-01-08P"
     },
     "C93157": {
       "lcsc": "C93157",
@@ -225,7 +245,9 @@
         "2",
         "3",
         "4"
-      ]
+      ],
+      "manufacturer": "OMRON(欧姆龙)",
+      "comment": "B3F-1000"
     },
     "C23186": {
       "lcsc": "C23186",
@@ -237,7 +259,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "5.1kΩ"
     },
     "C23162": {
       "lcsc": "C23162",
@@ -249,7 +273,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "4.7kΩ"
     },
     "C4190": {
       "lcsc": "C4190",
@@ -261,7 +287,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "2.2kΩ"
     },
     "C22775": {
       "lcsc": "C22775",
@@ -273,7 +301,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "100Ω"
     },
     "C21190": {
       "lcsc": "C21190",
@@ -285,7 +315,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "1kΩ"
     },
     "C25804": {
       "lcsc": "C25804",
@@ -297,7 +329,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "10kΩ"
     },
     "C25803": {
       "lcsc": "C25803",
@@ -309,7 +343,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "100kΩ"
     },
     "C22935": {
       "lcsc": "C22935",
@@ -321,7 +357,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "1MΩ"
     },
     "C23137": {
       "lcsc": "C23137",
@@ -333,7 +371,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "comment": "330kΩ"
     },
     "C19702": {
       "lcsc": "C19702",
@@ -345,7 +385,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "SAMSUNG(三星)",
+      "comment": "10uF"
     },
     "C14663": {
       "lcsc": "C14663",
@@ -357,7 +399,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "YAGEO(国巨)",
+      "comment": "100nF"
     },
     "C29936": {
       "lcsc": "C29936",
@@ -369,7 +413,9 @@
       "pads": [
         "1",
         "2"
-      ]
+      ],
+      "manufacturer": "SAMSUNG(三星)",
+      "comment": "1uF"
     }
   },
   "documents": {
