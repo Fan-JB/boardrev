@@ -1,0 +1,38 @@
+{
+  "product": "PaperClimate",
+  "results": [
+    {
+      "gate": "erc_drc",
+      "status": "UNVERIFIABLE",
+      "message": "ERC/DRC requires an external tool and its results.",
+      "metrics": {}
+    },
+    {
+      "gate": "bom_cost",
+      "status": "PASS",
+      "message": "Within the BOM cap.",
+      "metrics": {
+        "total_cost_cny": 96.0,
+        "limit_cny": 120
+      }
+    },
+    {
+      "gate": "power_budget",
+      "status": "FAIL",
+      "message": "Estimated runtime is below target.",
+      "metrics": {
+        "duty_cycle": 0.0033333333333333335,
+        "average_current_ma": 0.3165,
+        "runtime_hours": 6319.11532385466,
+        "min_runtime_hours": 8760
+      }
+    },
+    {
+      "gate": "dfm",
+      "status": "UNVERIFIABLE",
+      "message": "Missing board layer count, hand-solder suitability",
+      "metrics": {}
+    }
+  ],
+  "status": "FAIL"
+}

@@ -1,0 +1,81 @@
+"""Offline verification gates for planning inputs."""
+
+from abc import ABC, abstractmethod
+from decimal import Decimal
+
+from .models import BomPlan, GateResult, GateStatus, ProductContract
+
+
+class Gate(ABC):
+    @abstractmethod
+    def evaluate(self, contract: ProductContract, bom: BomPlan) -> GateResult:
+        """Evaluate supplied evidence without performing external operations."""
+
+
+class ErcDrcGate(Gate):
+    def __init__(self, command: tuple[str, ...] | None = None):
+        self.command = command
+
+    def evaluate(self, contract, bom):
+        return GateResult("erc_drc", GateStatus.UNVERIFIABLE,
+                          "ERC/DRC requires an external tool and its results.", {})
+
+
+class BomCostGate(Gate):
+    def evaluate(self, contract, bom):
+        total = bom.total_cost_cny
+        passed = total <= Decimal(str(contract.bom_limit_cny))
+        return GateResult(
+            "bom_cost", GateStatus.PASS if passed else GateStatus.FAIL,
+            "Within the BOM cap." if passed else "BOM cap exceeded.",
+            {"total_cost_cny": float(total), "limit_cny": contract.bom_limit_cny},
+        )
+
+
+class PowerBudgetGate(Gate):
+    def evaluate(self, contract, bom):
+        if contract.active_current_ma is None:
+            return GateResult("power_budget", GateStatus.UNVERIFIABLE,
+                              "Active current and duration are required.", {})
+        duty = contract.active_duration_s / contract.refresh_interval_s
+        average = duty * contract.active_current_ma + (1 - duty) * contract.sleep_current_ua / 1000
+        metrics = {"duty_cycle": duty, "average_current_ma": average}
+        if average == 0:
+            return GateResult("power_budget", GateStatus.UNVERIFIABLE,
+                              "Zero average current cannot produce a finite runtime estimate.", metrics)
+        runtime = contract.battery_capacity_mah / average
+        metrics["runtime_hours"] = runtime
+        if contract.min_runtime_hours is None:
+            return GateResult("power_budget", GateStatus.UNVERIFIABLE,
+                              "Estimated runtime requires a minimum target for comparison.", metrics)
+        metrics["min_runtime_hours"] = contract.min_runtime_hours
+        passed = runtime >= contract.min_runtime_hours
+        return GateResult("power_budget", GateStatus.PASS if passed else GateStatus.FAIL,
+                          "Estimated runtime meets target." if passed else "Estimated runtime is below target.",
+                          metrics)
+
+
+class DfmGate(Gate):
+    def evaluate(self, contract, bom):
+        failures = []
+        missing = []
+        if bom.board_layers is None:
+            missing.append("board layer count")
+        elif bom.board_layers > contract.max_board_layers:
+            failures.append("layer cap exceeded")
+        if contract.hand_solder:
+            if any(item.hand_solderable is False for item in bom.items):
+                failures.append("BOM contains items unsuitable for hand soldering")
+            if any(item.hand_solderable is None for item in bom.items):
+                missing.append("hand-solder suitability")
+        if contract.max_board_size_mm is not None:
+            if bom.board_size_mm is None:
+                missing.append("board dimensions")
+            elif any(actual > limit for actual, limit in
+                     zip(bom.board_size_mm, contract.max_board_size_mm)):
+                failures.append("board dimensions exceed limit")
+        if failures:
+            return GateResult("dfm", GateStatus.FAIL, ", ".join(failures), {})
+        if missing:
+            return GateResult("dfm", GateStatus.UNVERIFIABLE, "Missing " + ", ".join(missing), {})
+        return GateResult("dfm", GateStatus.PASS, "Supplied planning data meets DFM rules.", {})

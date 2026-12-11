@@ -1,0 +1,56 @@
+{
+  "name": "PaperClimate",
+  "bom_limit_cny": 120,
+  "refresh_interval_s": 1200,
+  "battery_capacity_mah": 2000,
+  "sleep_current_ua": 50,
+  "max_board_layers": 2,
+  "hand_solder": true,
+  "active_current_ma": 80,
+  "active_duration_s": 2,
+  "min_runtime_hours": 8760,
+  "bom_proposal": {
+    "items": [
+      {
+        "name": "ESP32-C3",
+        "quantity": 1,
+        "unit_cost_cny": 12
+      },
+      {
+        "name": "SHT30",
+        "quantity": 1,
+        "unit_cost_cny": 12
+      },
+      {
+        "name": "2.13-inch e-paper",
+        "quantity": 1,
+        "unit_cost_cny": 32
+      },
+      {
+        "name": "TP4056",
+        "quantity": 1,
+        "unit_cost_cny": 2
+      },
+      {
+        "name": "DW01",
+        "quantity": 1,
+        "unit_cost_cny": 1
+      },
+      {
+        "name": "LDO",
+        "quantity": 1,
+        "unit_cost_cny": 2
+      },
+      {
+        "name": "2000 mAh battery",
+        "quantity": 1,
+        "unit_cost_cny": 25
+      },
+      {
+        "name": "Miscellaneous",
+        "quantity": 1,
+        "unit_cost_cny": 10
+      }
+    ]
+  }
+}

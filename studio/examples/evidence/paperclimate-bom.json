@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "name": "ESP32-C3",
+      "quantity": 1,
+      "unit_cost_cny": 12,
+      "hand_solderable": null
+    },
+    {
+      "name": "SHT30",
+      "quantity": 1,
+      "unit_cost_cny": 12,
+      "hand_solderable": null
+    },
+    {
+      "name": "2.13-inch e-paper",
+      "quantity": 1,
+      "unit_cost_cny": 32,
+      "hand_solderable": null
+    },
+    {
+      "name": "TP4056",
+      "quantity": 1,
+      "unit_cost_cny": 2,
+      "hand_solderable": null
+    },
+    {
+      "name": "DW01",
+      "quantity": 1,
+      "unit_cost_cny": 1,
+      "hand_solderable": null
+    },
+    {
+      "name": "LDO",
+      "quantity": 1,
+      "unit_cost_cny": 2,
+      "hand_solderable": null
+    },
+    {
+      "name": "2000 mAh battery",
+      "quantity": 1,
+      "unit_cost_cny": 25,
+      "hand_solderable": null
+    },
+    {
+      "name": "Miscellaneous",
+      "quantity": 1,
+      "unit_cost_cny": 10,
+      "hand_solderable": null
+    }
+  ],
+  "board_layers": null,
+  "board_size_mm": null
+}
